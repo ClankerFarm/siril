@@ -1,6 +1,6 @@
 # Siril: native vindustyring på macOS
 
-**Branch:** `macos-native-window-management` i `github.com/olsendaniel/siril`, laget fra Siril `master`.
+**Branch:** `macos-native-window-management` i `github.com/ClankerFarm/siril`, laget fra Siril `master`.
 
 **Goal:** Alle Siril-vinduer på macOS oppfører seg som i andre Mac-apper: ekte
 trafikklysknapper, en Window-meny med macOS sine egne valg, og at flyttingen og
@@ -32,8 +32,8 @@ Siril-prosjektet som en merge request.
 - 2026-12-04 — Planen er godkjent av utvikleren, etter plansjekken og beslutningen om ⌘W.
 - 2026-12-04 — Spor: **Normal**. Endringen påvirker hvordan GUI-et oppfører seg. Den rører ikke sikkerhet, data, andre systemer eller nettet, og den innfører ingen ny arkitektur.
 - 2026-12-04 — ~~Koden lever i en egen fork på GitLab.~~ Erstattet samme dag av linjen under, fordi utvikleren ikke har GitLab-konto.
-- 2026-12-04 — Koden lever i et offentlig repo på utviklerens GitHub-bruker, `olsendaniel/siril`. Det har Siril sin historikk fra `master` og remoten `upstream` til `gitlab.com/free-astro/siril`. Repoet ligger ikke i ClankerFarm, siden det er Siril sin kode. Det er offentlig fordi Siril er GPL-lisensiert og macOS-bygg i GitHub Actions bare er gratis for offentlige repoer. En lokal klone i `~/Programmering/siril` brukes til å bygge og teste.
-- 2026-12-04 — Bidraget sendes til Siril på GitLab, som merge request eller som patch lagt ved en sak. GitLab-kontoen lages først når endringen er klar. Fram til da går PR-er og review på GitHub, mot `master` i `olsendaniel/siril`.
+- 2026-12-04 — Koden lever i et offentlig repo i organisasjonen ClankerFarm, `ClankerFarm/siril`. Det har Siril sin historikk fra `master` og remoten `upstream` til `gitlab.com/free-astro/siril`. Det er offentlig fordi Siril er GPL-lisensiert og macOS-bygg i GitHub Actions bare er gratis for offentlige repoer. En lokal klone i `~/Programmering/siril` brukes til å bygge og teste.
+- 2026-12-04 — Bidraget sendes til Siril på GitLab, som merge request eller som patch lagt ved en sak. GitLab-kontoen lages først når endringen er klar. Fram til da går PR-er og review på GitHub, mot `master` i `ClankerFarm/siril`.
 - 2026-12-04 — Endringen sendes tilbake til Siril som en merge request, med `master` som utgangspunkt.
 - 2026-12-04 — Funksjoner: (a) macOS sine ekte trafikklysknapper og menyen på den grønne knappen, (b) en Window-meny med Minimer (⌘M), Zoom, Fyll, Sentrer, Flytt og endre størrelse (Fn+Ctrl-snarveiene) og Hent alle frem, (c) ⌘` for å bytte mellom vinduer, (d) fullskjerm med ⌃⌘F.
 - 2026-12-04 — Gjelder hovedvinduet, dialogvinduer og egne vinduer. Popup-menyer og verktøytips tas ikke med.
@@ -77,7 +77,7 @@ fordi Fn+Ctrl-snarveiene kom da.
 - **K7:** ⌃⌘F slår macOS sin fullskjerm av og på.
 - **K8:** ⌘W lukker bildet i hovedvinduet, som før. I Statistikk-dialogen lukker ⌘W dialogen, hvis skive 1 viser at GTK gjør det. Ellers skjer ingenting der.
 - **K9:** ⌘O og ⌘F i hovedvinduet, og ⌘Z og ⌘Y i Python-editoren, virker som før.
-- **K10:** GitHub Actions-jobben `macos-build` i `olsendaniel/siril` er grønn på siste commit. Den bygger Siril med `-Dcriterion=true` og kjører `meson test --no-suite perfs`.
+- **K10:** GitHub Actions-jobben `macos-build` i `ClankerFarm/siril` er grønn på siste commit. Den bygger Siril med `-Dcriterion=true` og kjører `meson test --no-suite perfs`.
 - **K11:** Hver linje som er lagt til eller endret i `src/`, ligger bak `#ifdef OS_OSX` eller `#if defined(OS_OSX)`. Det sjekkes med et skript over `git diff master` i `/cw-trial`.
 
 ## Testtilfeller
