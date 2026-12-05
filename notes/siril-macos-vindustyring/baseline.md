@@ -88,4 +88,4 @@ stopper tasten. Det måles også i skive 4.
 
 ## K10
 
-Se `plan.md`.
+`macos-build` er grønn på `d398bbdeb` i utkast-PR #3 i `ClankerFarm/siril`. Den kjører på `macos-15`, med 28 OK, 0 feil og 5 min 12 s. Jobben `ci` (Linux uten GUI) er også grønn.
