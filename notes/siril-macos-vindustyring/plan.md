@@ -9,8 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: /cw-slice 2
-- Skive 2: lokalt bygg av Siril `master` og en målt utgangstilstand
+- Next action: K10 for skive 2. `macos-build` kjører bare på PR-er og på `master`, så PR-en må åpnes (som utkast) før jobben kan bli grønn. Deretter /cw-slice 3.
 - Skive 3: Window-meny i Siril
 - Skive 4: ⌘-snarveiene slipper gjennom til macOS
 - Skive 5: ekte trafikklys i alle vinduer
@@ -27,6 +26,7 @@ Siril-prosjektet som en merge request.
 ## Done
 
 - 2026-12-05 — Skive 1: testapp med GTK 4.24.2, resultatene står i `spike.md`. Anbefaling: gå videre, med seks endringer i planen.
+- 2026-12-05 — Skive 2, unntatt K10: Siril bygger lokalt uten nye Homebrew-pakker (bygget slår av libxisf og trenger stier til libomp og Homebrew sine headere), T10 gir 28 av 28 OK, og utgangstilstanden står i `baseline.md`. Nytt funn: Fn+Ctrl+piltast og Fn+Ctrl+R virker ikke i Siril, men de virket i testappen. Det må forklares i skive 4, før K4 kan bli grønn.
 
 ## Decided
 
