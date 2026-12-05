@@ -9,8 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: /cw-slice 1
-- Skive 1: test med en liten GTK4-app
+- Next action: utvikleren godkjenner eller avviser de seks endringene i `spike.md`, så /cw-slice 2
 - Skive 2: lokalt bygg av Siril `master` og en målt utgangstilstand
 - Skive 3: Window-meny i Siril
 - Skive 4: ⌘-snarveiene slipper gjennom til macOS
@@ -26,6 +25,8 @@ Siril-prosjektet som en merge request.
 - Saken om at vinduer flytter seg til en ekstern skjerm (#657 hos Siril)
 
 ## Done
+
+- 2026-12-05 — Skive 1: testapp med GTK 4.24.2, resultatene står i `spike.md`. Anbefaling: gå videre, med seks endringer i planen.
 
 ## Decided
 
