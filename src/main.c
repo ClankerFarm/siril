@@ -584,6 +584,8 @@ static void siril_app_activate(GApplication *application) {
 		gtk_widget_set_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "main_menu_preferences")), FALSE);
 		gtk_widget_set_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "main_menu_separator")), FALSE);
 		gtk_widget_set_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "main_menu_about")), FALSE);
+		/* Minimize (Cmd+M), Zoom and Bring All to Front in the native Window menu. */
+		siril_macos_complete_window_menu();
 #endif
 
 		/* Load state of the main windows (position and maximized) */

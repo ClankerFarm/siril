@@ -72,6 +72,7 @@ void siril_watch_system_appearance_changes(void (*callback)(gboolean dark));
 #ifdef OS_OSX
 void siril_macos_fix_keyboard_shortcuts(void);
 void siril_macos_fix_popover_autohide(void);
+void siril_macos_complete_window_menu(void);
 #endif
 
 #ifdef __cplusplus

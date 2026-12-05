@@ -9,7 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: /cw-slice 3
+- Next action: /cw-slice 4
 - Skive 3: Window-meny i Siril
 - Skive 4: ⌘-snarveiene slipper gjennom til macOS
 - Skive 5: ekte trafikklys i alle vinduer
@@ -28,6 +28,7 @@ Siril-prosjektet som en merge request.
 - 2026-12-05 — Skive 1: testapp med GTK 4.24.2, resultatene står i `spike.md`. Anbefaling: gå videre, med seks endringer i planen.
 - 2026-12-05 — Skive 2, unntatt K10: Siril bygger lokalt uten nye Homebrew-pakker (bygget slår av libxisf og trenger stier til libomp og Homebrew sine headere), T10 gir 28 av 28 OK, og utgangstilstanden står i `baseline.md`. Nytt funn: Fn+Ctrl+piltast og Fn+Ctrl+R virker ikke i Siril, men de virket i testappen. Det må forklares i skive 4, før K4 kan bli grønn.
 - 2026-12-05 — Skive 2, K10: `macos-build` er grønn på d398bbdeb i utkast-PR #3 (28 OK, 0 feil, 5 min 12 s).
+- 2026-12-05 — Skive 3: Minimize (⌘M), Zoom og Bring All to Front er satt inn i `NSApp.windowsMenu` (`siril_macos_complete_window_menu`). K3 og ⌘M er sjekket i hovedvinduet, Statistikk og Python-editoren. Det er ikke sjekket: plottvinduet, T6, T12 og hvor `Gdk-CRITICAL gdk_surface_thaw_updates` og `GLib-GIO-CRITICAL g_task_return_int` kommer fra. Begge kom i kjøringen med skive 3, men aldri i skive 2. Alt dette tas i `/cw-trial`. Funn: dialoger fra `siril_open_dialog` er barnevinduer av hovedvinduet (`dialogs.c:258`), så Fill traff hovedvinduet, og dialogen ble minimert sammen med det. Det er flyttet til skive 5 etter avtale med utvikleren.
 
 ## Decided
 
@@ -154,8 +155,9 @@ syntetisk testbilde fra Siril sine egne tester eller et tomt bilde laget i Siril
 - **HITL.** Det er en visuell endring som gjelder mange vinduer.
 - **Blocked by:** 3. Begge skivene endrer `src/main.c`, så de kjøres etter hverandre.
 - **Filer:** `src/gui-gtk4/dialogs.c` (`siril_open_dialog`) og stedene med `gtk_window_new()`, eller én global krok i Objective-C (`NSWindowDidBecomeKeyNotification`) i `src/core/OS_utils.c`. `window-added` holder ikke (skive 1). Vinduer uten headerbar får ekte knapper uten endring. Kroken slår av fullskjerm (`NSWindowCollectionBehaviorFullScreenNone`) for vinduer som ikke kan endre størrelse. De fire andre stedene som slår på trafikklysene i dag, flyttes inn i den felles kroken.
-- **Testtilfeller:** K1 og K2 i T1–T4, samt T6.
-- **Diff:** rundt 30–60 linjer.
+- **Barnevinduer (fra skive 3):** `siril_open_dialog` setter `transient_for` til hovedvinduet (`dialogs.c:258`). På macOS blir dialogen da et barnevindu: Fill og Fn+Ctrl går til hovedvinduet, og dialogen blir minimert sammen med det. Skiva bestemmer, sammen med utvikleren, om dialogene skal løses fra hovedvinduet på macOS, og finner ut hvordan i GTK 4.24, før noe endres.
+- **Testtilfeller:** K1 og K2 i T1–T4, samt T6. K4 i Statistikk (T2).
+- **Diff:** rundt 30–60 linjer, mer hvis barnevinduene løses.
 
 `/cw-trial` kjører alle T-tilfellene, også T13, T14 og T15.
 

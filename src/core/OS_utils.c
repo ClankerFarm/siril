@@ -1338,6 +1338,28 @@ void siril_macos_fix_popover_autohide(void) {
 		return event;
 	}];
 }
+
+/* With no application menubar set, GTK4 creates [NSApp windowsMenu] and AppKit
+ * fills it with Fill, Center, Full Screen, Move & Resize and the list of open
+ * windows, but not with Minimize, Zoom or Bring All to Front, so Cmd+M does
+ * nothing.  Add those three items to the existing menu rather than setting a
+ * menubar, which would replace AppKit's items or give a second Window menu.
+ * The actions go to the key window through the responder chain, so this
+ * covers every Siril window without a per-window hook. */
+void siril_macos_complete_window_menu(void) {
+	NSMenu *menu = [NSApp windowsMenu];
+	if (!menu || [menu indexOfItemWithTarget:nil andAction:@selector(performMiniaturize:)] >= 0)
+		return;
+
+	[menu insertItem:[NSMenuItem separatorItem] atIndex:0];
+	[menu insertItemWithTitle:[NSString stringWithUTF8String:_("Zoom")]
+	                   action:@selector(performZoom:) keyEquivalent:@"" atIndex:0];
+	[menu insertItemWithTitle:[NSString stringWithUTF8String:_("Minimize")]
+	                   action:@selector(performMiniaturize:) keyEquivalent:@"m" atIndex:0];
+	[menu addItem:[NSMenuItem separatorItem]];
+	[menu addItemWithTitle:[NSString stringWithUTF8String:_("Bring All to Front")]
+	                action:@selector(arrangeInFront:) keyEquivalent:@""];
+}
 #endif /* OS_OSX */
 
 gchar *get_siril_version_string() {
