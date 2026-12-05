@@ -9,9 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: /cw-slice 4
-- Skive 3: Window-meny i Siril
-- Skive 4: ⌘-snarveiene slipper gjennom til macOS
+- Next action: /cw-slice 5
 - Skive 5: ekte trafikklys i alle vinduer
 - /cw-trial
 - /cw-review pr
@@ -29,6 +27,7 @@ Siril-prosjektet som en merge request.
 - 2026-12-05 — Skive 2, unntatt K10: Siril bygger lokalt uten nye Homebrew-pakker (bygget slår av libxisf og trenger stier til libomp og Homebrew sine headere), T10 gir 28 av 28 OK, og utgangstilstanden står i `baseline.md`. Nytt funn: Fn+Ctrl+piltast og Fn+Ctrl+R virker ikke i Siril, men de virket i testappen. Det må forklares i skive 4, før K4 kan bli grønn.
 - 2026-12-05 — Skive 2, K10: `macos-build` er grønn på d398bbdeb i utkast-PR #3 (28 OK, 0 feil, 5 min 12 s).
 - 2026-12-05 — Skive 3: Minimize (⌘M), Zoom og Bring All to Front er satt inn i `NSApp.windowsMenu` (`siril_macos_complete_window_menu`). K3 og ⌘M er sjekket i hovedvinduet, Statistikk og Python-editoren. Det er ikke sjekket: plottvinduet, T6, T12 og hvor `Gdk-CRITICAL gdk_surface_thaw_updates` og `GLib-GIO-CRITICAL g_task_return_int` kommer fra. Begge kom i kjøringen med skive 3, men aldri i skive 2. Alt dette tas i `/cw-trial`. Funn: dialoger fra `siril_open_dialog` er barnevinduer av hovedvinduet (`dialogs.c:258`), så Fill traff hovedvinduet, og dialogen ble minimert sammen med det. Det er flyttet til skive 5 etter avtale med utvikleren.
+- 2026-12-05 — Skive 4: Siril sin ⌘-fanger slipper nå valgene i Window-menyen (⌘M) og «Flytt fokus til neste vindu» (⌘<, ⌘`, og med Shift ⌘> og ⌘~) videre til AppKit (`is_window_menu_shortcut` i `OS_utils.c`). Det gjelder bare eldre GTK der fangeren treffer. Med GTK 4.24 treffer den aldri (`GtkMacosContentView`). Målt med ekte taster av utvikleren, med en nøkkellogger som ikke er committet: med GTK 4.24 og skive 3 kommer alle tastene fram til AppKit. Fn+Ctrl+← (kommer som Home, keyCode 115), Fn+Ctrl+R, Fn+Ctrl+F, Fn+Ctrl+C og ⌘< virket i hovedvinduet og Statistikk. Det motsier utgangstilstanden fra skive 2, der Fn+Ctrl+piltast, R og ⌘< ikke virket. Årsaken er ikke funnet, men skive 3 (Window-menyen) er den eneste endringen i mellomtiden. Målt med syntetiske taster og fangeren tvunget på, som med eldre GTK: ⌘M minimerer bare med endringen, ⇧⌘M og ⌘O går fortsatt til Siril. T10: 28 av 28 OK. Ikke sjekket: K4 og K6 i Python-editoren og plottvinduet, T5, T7, T8 og T9. Det tas i `/cw-trial`. Avvik fra planen: AppKit sine valg Fill, Center og Move & Resize er ikke `NSMenuItem`-er i `NSApp.windowsMenu`, så unntakslisten dekker dem ikke. De har ikke ⌘ og går uansett utenom fangeren. Diffen er 32 linjer mot anslaget 15–30.
 
 ## Decided
 
