@@ -1,6 +1,6 @@
 # Siril: native vindustyring på macOS
 
-**Branch:** `macos-native-window-management` i `github.com/ClankerFarm/siril`, laget fra Siril `master`.
+**Branch:** `0001-macos-vindustyring` i `github.com/ClankerFarm/siril`, laget fra Siril `master`.
 
 **Goal:** Alle Siril-vinduer på macOS oppfører seg som i andre Mac-apper: ekte
 trafikklysknapper, en Window-meny med macOS sine egne valg, og at flyttingen og
