@@ -79,6 +79,9 @@
 #include "gui-gtk4/file_browser.h"
 #include "gui-gtk4/gui_state.h"
 #include "gui-gtk4/image_display.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/siril_actions.h"
 #include "gui-gtk4/siril_css.h"
 #include "gui-gtk4/splashscreen.h"
@@ -586,6 +589,8 @@ static void siril_app_activate(GApplication *application) {
 		gtk_widget_set_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "main_menu_about")), FALSE);
 		/* Minimize (Cmd+M), Zoom and Bring All to Front in the native Window menu. */
 		siril_macos_complete_window_menu();
+		/* Native traffic lights and full-screen rules for every window. */
+		siril_macos_setup_all_windows();
 #endif
 
 		/* Load state of the main windows (position and maximized) */

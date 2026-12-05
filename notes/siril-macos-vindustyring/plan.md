@@ -9,8 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: /cw-slice 5
-- Skive 5: ekte trafikklys i alle vinduer
+- Next action: /cw-trial
 - /cw-trial
 - /cw-review pr
 
@@ -28,9 +27,11 @@ Siril-prosjektet som en merge request.
 - 2026-12-05 — Skive 2, K10: `macos-build` er grønn på d398bbdeb i utkast-PR #3 (28 OK, 0 feil, 5 min 12 s).
 - 2026-12-05 — Skive 3: Minimize (⌘M), Zoom og Bring All to Front er satt inn i `NSApp.windowsMenu` (`siril_macos_complete_window_menu`). K3 og ⌘M er sjekket i hovedvinduet, Statistikk og Python-editoren. Det er ikke sjekket: plottvinduet, T6, T12 og hvor `Gdk-CRITICAL gdk_surface_thaw_updates` og `GLib-GIO-CRITICAL g_task_return_int` kommer fra. Begge kom i kjøringen med skive 3, men aldri i skive 2. Alt dette tas i `/cw-trial`. Funn: dialoger fra `siril_open_dialog` er barnevinduer av hovedvinduet (`dialogs.c:258`), så Fill traff hovedvinduet, og dialogen ble minimert sammen med det. Det er flyttet til skive 5 etter avtale med utvikleren.
 - 2026-12-05 — Skive 4: Siril sin ⌘-fanger slipper nå valgene i Window-menyen (⌘M) og «Flytt fokus til neste vindu» (⌘<, ⌘`, og med Shift ⌘> og ⌘~) videre til AppKit (`is_window_menu_shortcut` i `OS_utils.c`). Det gjelder bare eldre GTK der fangeren treffer. Med GTK 4.24 treffer den aldri (`GtkMacosContentView`). Målt med ekte taster av utvikleren, med en nøkkellogger som ikke er committet: med GTK 4.24 og skive 3 kommer alle tastene fram til AppKit. Fn+Ctrl+← (kommer som Home, keyCode 115), Fn+Ctrl+R, Fn+Ctrl+F, Fn+Ctrl+C og ⌘< virket i hovedvinduet og Statistikk. Det motsier utgangstilstanden fra skive 2, der Fn+Ctrl+piltast, R og ⌘< ikke virket. Årsaken er ikke funnet, men skive 3 (Window-menyen) er den eneste endringen i mellomtiden. Målt med syntetiske taster og fangeren tvunget på, som med eldre GTK: ⌘M minimerer bare med endringen, ⇧⌘M og ⌘O går fortsatt til Siril. T10: 28 av 28 OK. Ikke sjekket: K4 og K6 i Python-editoren og plottvinduet, T5, T7, T8 og T9. Det tas i `/cw-trial`. Avvik fra planen: AppKit sine valg Fill, Center og Move & Resize er ikke `NSMenuItem`-er i `NSApp.windowsMenu`, så unntakslisten dekker dem ikke. De har ikke ⌘ og går uansett utenom fangeren. Diffen er 32 linjer mot anslaget 15–30.
+- 2026-12-05 — Skive 5: en felles krok i en ny fil, `src/gui-gtk4/macos_windows.c`, lytter på `gtk_window_get_toplevels()`, som tar med alle vinduer, også de som ikke er koblet til appen. Kroken slår på ekte trafikklys for alle headerbarer, slår av fullskjerm for vinduer som ikke kan endre størrelse, og gjør at modale vinduer ikke kan minimeres. `siril_open_dialog` setter bare `transient_for` på modale dialoger på macOS, så de andre dialogene ikke lenger er barnevinduer av hovedvinduet (bestemt med utvikleren). Sjekket av utvikleren: T6, K2, T3, T4 og T7. Sjekket av Claude i Siril-dev: K1 i Statistikk, og Fill og Minimize treffer bare Statistikk. T10: 28 av 28 OK. Avvik fra planen: de fem eksisterende kallene til `use_native_controls` står igjen, så færre upstream-filer endres. T7 feilet først, fordi ⌘M minimerte avslutt-dialogen, og ble rettet i kroken. Lisenshodet, `#include` og meson-linja ligger ikke bak `#ifdef OS_OSX`, og det godtas som unntak i K11. Diffen er rundt 135 linjer mot anslaget 30–60, mest i den nye filen. De 28 andre kallene til `gtk_window_set_transient_for` er ikke endret, så de vinduene er fortsatt barnevinduer. Funn til `/cw-trial`: Window-menyen viser ikke hovedvinduet i lista over åpne vinduer (K3, skive 3). Utvikleren så ingen liste i hovedvinduet, og Claude så bare «Statistics». Årsaken er ikke funnet.
 
 ## Decided
 
+- 2026-12-05 — Skive 5: dialoger fra `siril_open_dialog` er ikke lenger barnevinduer på macOS, med unntak av modale. Kroken ligger i en ny fil, og de fem kallene til `use_native_controls` blir stående.
 - 2026-12-04 — Planen er godkjent av utvikleren, etter plansjekken og beslutningen om ⌘W.
 - 2026-12-04 — Spor: **Normal**. Endringen påvirker hvordan GUI-et oppfører seg. Den rører ikke sikkerhet, data, andre systemer eller nettet, og den innfører ingen ny arkitektur.
 - 2026-12-04 — ~~Koden lever i en egen fork på GitLab.~~ Erstattet samme dag av linjen under, fordi utvikleren ikke har GitLab-konto.
