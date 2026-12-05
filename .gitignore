@@ -80,3 +80,9 @@ src/registration/MPP_PSS_DIFFS.md
 jupiter_drizzle_compare.png
 jupiter_kernel_compare.png
 bayer_slanted_edge_compare.png
+
+# ClankerFarm-standarden: hemmeligheter og lokale Claude-innstillinger
+.env
+.env.*
+!.env.example
+.claude/settings.local.json

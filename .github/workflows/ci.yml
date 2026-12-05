@@ -1,0 +1,61 @@
+# ClankerFarm-standarden: workflow og jobb heter `ci`, rulesetet krever statussjekken `ci`.
+# Bygger Siril uten GUI på Ubuntu og kjører testene (unntatt suiten `perfs`), som upstream
+# sin `siril-headless-build` i `.gitlab-ci.yml`.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: grennavn
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
+          REPO: ${{ github.repository }}
+        run: |
+          # ClankerFarm-standarden: grener heter NNNN-navn, nummerert per repo fra 0000.
+          case "$HEAD_REF" in dependabot/*) exit 0 ;; esac
+          if [[ ! "$HEAD_REF" =~ ^([0-9]{4})-[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo "::error::Grennavnet må være NNNN-navn, for eksempel 0003-ny-meny. Er: $HEAD_REF"
+            exit 1
+          fi
+          n=${BASH_REMATCH[1]}
+          brukt=$(gh api "repos/$REPO/pulls?state=all&per_page=100" --paginate \
+            --jq ".[].head.ref | select(startswith(\"$n-\") and . != \"$HEAD_REF\")")
+          if [[ -n "$brukt" ]]; then
+            echo "::error::Nummer $n er allerede brukt av: $brukt"
+            exit 1
+          fi
+      - name: lint-gtk-includes
+        run: scripts/lint-gtk-includes.sh src
+      - name: undermoduler
+        run: git submodule update --init --depth 1 subprojects/librtprocess subprojects/yyjson
+      - name: avhengigheter
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            build-essential cmake git intltool meson ninja-build pkg-config \
+            libglib2.0-dev libcairo2-dev libpango1.0-dev libgdk-pixbuf-2.0-dev liblcms2-dev \
+            libexiv2-dev libcfitsio-dev libfftw3-dev libgsl-dev libopencv-dev librsvg2-dev \
+            libraw-dev libffms2-dev libtiff-dev libjpeg-dev libjxl-dev libheif-dev libpng-dev \
+            libavformat-dev libavutil-dev libavcodec-dev libswscale-dev libswresample-dev \
+            libcurl4-gnutls-dev libgit2-dev wcslib-dev libjson-glib-dev libzstd-dev liblz4-dev \
+            libpugixml-dev libxisf-dev libsqlite3-dev libcriterion-dev
+      - name: meson setup
+        run: meson setup _build -Dgtk=false -Dcriterion=true
+      - name: ninja
+        run: ninja -C _build
+      - name: meson test
+        run: meson test -C _build --no-suite perfs --print-errorlogs
