@@ -9,7 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: utvikleren godkjenner eller avviser de seks endringene i `spike.md`, så /cw-slice 2
+- Next action: /cw-slice 2
 - Skive 2: lokalt bygg av Siril `master` og en målt utgangstilstand
 - Skive 3: Window-meny i Siril
 - Skive 4: ⌘-snarveiene slipper gjennom til macOS
@@ -36,17 +36,18 @@ Siril-prosjektet som en merge request.
 - 2026-12-04 — Koden lever i et offentlig repo i organisasjonen ClankerFarm, `ClankerFarm/siril`. Det har Siril sin historikk fra `master` og remoten `upstream` til `gitlab.com/free-astro/siril`. Det er offentlig fordi Siril er GPL-lisensiert og macOS-bygg i GitHub Actions bare er gratis for offentlige repoer. En lokal klone i `~/Programmering/siril` brukes til å bygge og teste.
 - 2026-12-04 — Bidraget sendes til Siril på GitLab, som merge request eller som patch lagt ved en sak. GitLab-kontoen lages først når endringen er klar. Fram til da går PR-er og review på GitHub, mot `master` i `ClankerFarm/siril`.
 - 2026-12-04 — Endringen sendes tilbake til Siril som en merge request, med `master` som utgangspunkt.
-- 2026-12-04 — Funksjoner: (a) macOS sine ekte trafikklysknapper og menyen på den grønne knappen, (b) en Window-meny med Minimer (⌘M), Zoom, Fyll, Sentrer, Flytt og endre størrelse (Fn+Ctrl-snarveiene) og Hent alle frem, (c) ⌘` for å bytte mellom vinduer, (d) fullskjerm med ⌃⌘F.
+- 2026-12-04 — Funksjoner: (a) macOS sine ekte trafikklysknapper og menyen på den grønne knappen, (b) en Window-meny med Minimer (⌘M), Zoom, Fyll, Sentrer, Flytt og endre størrelse (Fn+Ctrl-snarveiene) og Hent alle frem, (c) macOS sin snarvei for å bytte mellom vinduer (⌘< på norsk tastatur, ⌘` på amerikansk), (d) fullskjerm med Fn+F.
 - 2026-12-04 — Gjelder hovedvinduet, dialogvinduer og egne vinduer. Popup-menyer og verktøytips tas ikke med.
 - 2026-12-04 — En liten testapp bygges før Siril endres. Den ligger i en mappe for engangsfiler og sendes ikke videre.
 - 2026-12-04 — Linux og Windows skal ikke endre seg. All ny kode ligger bak `#ifdef OS_OSX` (Siril sin vanlige måte, i stedet for `GDK_WINDOWING_QUARTZ` fra GTK3).
 - 2026-12-04 — Ferdig når utvikleren har gått gjennom sjekklisten for (a)–(d), og en GitHub Actions-jobb som bygger Siril på macOS, er grønn. Linux og Windows sjekkes av `#ifdef OS_OSX`-kravet, og av Siril sin egen testing når bidraget sendes.
 - 2026-12-04 — Byggeverktøy og avhengigheter installeres lokalt med Homebrew. Siril bygges lokalt, fordi hver runde blir mye raskere enn i skyen, og testingen uansett må skje på Macen.
 - 2026-12-04 — Bygger på GTK4 i `master`. Versjon 1.4.5 bruker GTK3, men den koden er fjernet i `master`. Testappen bruker derfor også GTK4.
-- 2026-12-04 — ⌘-fangeren `siril_macos_fix_keyboard_shortcuts()` (`src/core/OS_utils.c`) får en liste over unntak for ⌘M, ⌘` og ⌃⌘F. Selve fangeren beholdes.
+- 2026-12-04 — ~~⌘-fangeren får en liste over unntak for ⌘M, ⌘` og ⌃⌘F.~~ Erstattet 2026-12-05, se under.
 - 2026-12-04 — ⌘W beholder Siril sin betydning «lukk bildet» i hovedvinduet og står ikke på listen over unntak. I dialoger lukker ⌘W vinduet hvis skive 1 viser at GTK gjør det.
 - 2026-12-04 — Trafikklysene og Window-menyen settes opp ett felles sted og gjelder alle vinduer, i stedet for at de 66 vinduene endres ett og ett.
 - 2026-12-04 — Ingen enhetstester for macOS-koden. Den sjekkes for hånd på Macen, og bygget sjekkes av macOS-jobben i GitHub Actions.
+- 2026-12-05 — Utvikleren godkjente de seks endringene fra `spike.md`: K7 og T9 bruker Fn+F i stedet for ⌃⌘F. K6 og T5 bruker macOS sin snarvei for å bytte vindu (⌘< på norsk tastatur). Skive 3 setter Minimize, Zoom og Bring All to Front inn i `NSApp.windowsMenu` i stedet for å lage en menylinje. Skive 4 måler først om fangeren trengs med GTK 4.24, og unntakene slipper gjennom tastene i Window-menyen pluss ⌘< og ⌘`. Skive 5 bruker en annen krok enn `window-added` og slår av fullskjerm for faste vinduer. T6 sjekker også fullskjerm på faste vinduer.
 
 ## Fakta fra koden (master 53828ab, 2026-11-27)
 
@@ -74,8 +75,8 @@ fordi Fn+Ctrl-snarveiene kom da.
 - **K3:** Menylinjen har en Window-meny med Minimer, Zoom, Fyll, Sentrer, Flytt og endre størrelse og Hent alle frem, og under dem en liste over åpne Siril-vinduer.
 - **K4:** Fn+Ctrl+F fyller skjermen, Fn+Ctrl+C sentrerer vinduet og Fn+Ctrl+piltast legger vinduet til en halvdel. Fn+Ctrl+R setter vinduet tilbake.
 - **K5:** ⌘M minimerer vinduet.
-- **K6:** ⌘` bytter mellom åpne Siril-vinduer.
-- **K7:** ⌃⌘F slår macOS sin fullskjerm av og på.
+- **K6:** macOS sin snarvei for «Flytt fokus til neste vindu» (⌘< på norsk tastatur) bytter mellom åpne Siril-vinduer.
+- **K7:** Fn+F slår macOS sin fullskjerm av og på.
 - **K8:** ⌘W lukker bildet i hovedvinduet, som før. I Statistikk-dialogen lukker ⌘W dialogen, hvis skive 1 viser at GTK gjør det. Ellers skjer ingenting der.
 - **K9:** ⌘O og ⌘F i hovedvinduet, og ⌘Z og ⌘Y i Python-editoren, virker som før.
 - **K10:** GitHub Actions-jobben `macos-build` i `ClankerFarm/siril` er grønn på siste commit. Den bygger Siril med `-Dcriterion=true` og kjører `meson test --no-suite perfs`.
@@ -91,13 +92,13 @@ syntetisk testbilde fra Siril sine egne tester eller et tomt bilde laget i Siril
 - **T2:** Statistikk-dialogen (`StatWindow`, som ikke har egen headerbar) sjekkes mot K1–K8. Forventet: alle punktene virker.
 - **T3:** Python-editoren, som ikke åpnes via `siril_open_dialog`, sjekkes mot K1, K3 og K4. Forventet: alle punktene virker.
 - **T4:** Et plottvindu (`siril_plot.c`, laget med `gtk_window_new()`) sjekkes mot K1, K3 og K4. Forventet: alle punktene virker.
-- **T5:** Med tre Siril-vinduer åpne trykker du ⌘` gjentatte ganger. Forventet: fokus går rundt alle tre, og bare Siril-vinduer er med.
+- **T5:** Med tre Siril-vinduer åpne trykker du ⌘< gjentatte ganger. Forventet: fokus går rundt alle tre, og bare Siril-vinduer er med.
 
 **Tilfeller som skal feile eller ikke gjøre noe**
-- **T6:** Fn+Ctrl+F på en dialog som ikke kan endre størrelse. Forventet: vinduet beholder størrelsen, Fyll er grått i Window-menyen, og ingen advarsel fra GTK vises i terminalen.
+- **T6:** Fn+Ctrl+F, Fn+F og den grønne knappen på en dialog som ikke kan endre størrelse. Forventet: vinduet beholder størrelsen, Fyll og Fullskjerm er grå i Window-menyen, vinduet går ikke i fullskjerm, og ingen advarsel fra GTK vises i terminalen.
 - **T7:** ⌘M mens meldingsdialogen «Are you sure you want to quit?» er åpen. Forventet: meldingsdialogen minimeres ikke og blir liggende foran hovedvinduet, og Siril krasjer ikke.
 - **T8:** Fn+Ctrl+F mens en popup-meny er åpen. Forventet: ingen vinduer forsvinner, og popup-menyer lukkes fortsatt når du klikker utenfor. Det siste er den gamle feilen som `siril_macos_fix_popover_autohide` ble laget for.
-- **T9:** ⌘F og så ⌃⌘F i hovedvinduet, og så omvendt. Forventet: som bestemt i åpent spørsmål 1. Panelene står på slutten likt som før første tast.
+- **T9:** ⌘F og så Fn+F i hovedvinduet, og så omvendt. Forventet: som bestemt i åpent spørsmål 1. Panelene står på slutten likt som før første tast.
 
 **Sikkerhet:** gjelder ikke. Endringen leser ingen inndata, bruker ingen hemmeligheter, går ikke på nettet og ber ikke om nye tillatelser.
 
@@ -137,21 +138,21 @@ syntetisk testbilde fra Siril sine egne tester eller et tomt bilde laget i Siril
 ### Skive 3: Window-meny i Siril
 - **HITL.** Det er den første endringen i Siril, og den må sjekkes for hånd.
 - **Blocked by:** 1 og 2.
-- **Filer:** `src/main.c`, og `src/core/OS_utils.c` og `.h` hvis skive 1 viser at Objective-C trengs.
+- **Filer:** `src/core/OS_utils.c` og `.h` (Objective-C) og et kall fra `src/main.c`. Ingen `gtk_application_set_menubar`: Minimize (⌘M), Zoom og Bring All to Front settes inn i `NSApp.windowsMenu`, som GTK allerede lager og macOS fyller med resten (skive 1).
 - **Testtilfeller:** K3 og K4 i T1–T4, samt T6 og T12.
-- **Diff:** rundt 40–80 linjer.
+- **Diff:** rundt 20–40 linjer.
 
 ### Skive 4: ⌘-snarveiene slipper gjennom
 - **AFK.** Tastene sjekkes til slutt av utvikleren i `/cw-trial`.
 - **Blocked by:** 3. ⌘M trenger et menyvalg å treffe.
-- **Filer:** `src/core/OS_utils.c`.
+- **Filer:** `src/core/OS_utils.c`. Med GTK 4.24 treffer fangeren ikke (`GtkMacosContentView`), og GTK får ⌘-tastene selv (skive 1). Skive 2 måler om ⌘O, ⌘W og ⌘F virker i Siril uten fangeren. Fangeren får unntak som slipper gjennom alt som har en `keyEquivalent` i `NSApp.windowsMenu`, pluss ⌘< og ⌘`, så det virker også med eldre GTK der fangeren treffer.
 - **Testtilfeller:** K5–K9, T5, T7, T8, T9 og T11.
 - **Diff:** rundt 15–30 linjer.
 
 ### Skive 5: ekte trafikklys i alle vinduer
 - **HITL.** Det er en visuell endring som gjelder mange vinduer.
 - **Blocked by:** 3. Begge skivene endrer `src/main.c`, så de kjøres etter hverandre.
-- **Filer:** `src/main.c` eller `src/gui-gtk4/dialogs.c`, avhengig av hvilken krok skive 1 velger. De fire andre stedene som slår på trafikklysene i dag, flyttes inn i den felles kroken.
+- **Filer:** `src/gui-gtk4/dialogs.c` (`siril_open_dialog`) og stedene med `gtk_window_new()`, eller én global krok i Objective-C (`NSWindowDidBecomeKeyNotification`) i `src/core/OS_utils.c`. `window-added` holder ikke (skive 1). Vinduer uten headerbar får ekte knapper uten endring. Kroken slår av fullskjerm (`NSWindowCollectionBehaviorFullScreenNone`) for vinduer som ikke kan endre størrelse. De fire andre stedene som slår på trafikklysene i dag, flyttes inn i den felles kroken.
 - **Testtilfeller:** K1 og K2 i T1–T4, samt T6.
 - **Diff:** rundt 30–60 linjer.
 
@@ -165,8 +166,8 @@ syntetisk testbilde fra Siril sine egne tester eller et tomt bilde laget i Siril
 
 ## Åpne spørsmål
 
-1. **⌘F og ⌃⌘F.** Siril sin ⌘F skjuler paneler, mens macOS sin ⌃⌘F og den grønne knappen gir vanlig fullskjerm. Anbefaling: begge beholdes som de er, og T9 sjekker at de ikke ødelegger for hverandre.
-2. **Felles krok.** Anbefaling: avgjøres av skive 1 spørsmål 6. Er `window-added` ikke nok, brukes `siril_open_dialog` pluss en egen håndtering av vinduene som ikke går gjennom den.
+1. **⌘F og Fn+F.** Siril sin ⌘F skjuler paneler, mens macOS sin Fn+F og den grønne knappen gir vanlig fullskjerm. Anbefaling: begge beholdes som de er, og T9 sjekker at de ikke ødelegger for hverandre.
+2. ~~**Felles krok.**~~ Avgjort 2026-12-05: `window-added` holder ikke. Se skive 5.
 3. **Språk.** Anbefaling: engelsk i commit-meldinger og kode, siden bidraget skal til Siril, og norsk i `notes/` og i PR-ene på GitHub. Mappene `notes/` og `.github/` tas ut av bidraget før det sendes.
 
 ## Plan check
