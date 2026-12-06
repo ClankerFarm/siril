@@ -9,8 +9,8 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: manuell sjekk av `trial.md` hos utvikleren, så `/cw-review pr` eller `/cw-slice bug: ...`
-- Avgjør lista over åpne vinduer i Window-menyen (K3), se `trial.md`
+- Next action: `/cw-slice bug: Window-menyen viser ingen liste over åpne vinduer (K3)`
+- /cw-trial på nytt etter rettelsen
 - /cw-review pr
 
 ## Out of scope
@@ -31,7 +31,11 @@ Siril-prosjektet som en merge request.
 
 - 2026-12-05 — Trial på `569553cd9`: testløpet 28 av 28 OK, K11 OK med avtalte unntak, Window-menyen har alle valg. Funn: Window-menyen viser ingen liste over åpne vinduer (K3). Tastetilfellene T3–T5, T8, T9, T11, T12, K7 og K8 er igjen for utvikleren. Se `trial.md`.
 
+- 2026-12-06 — Manuell sjekk av trial: utvikleren meldte at alt fungerte.
+
 ## Decided
+
+- 2026-12-06 — K3 snevres ikke inn. Lista over åpne vinduer i Window-menyen rettes i en bug-skive før PR #3 gjøres klar (utvikleren, etter `/cw-review`).
 
 - 2026-12-05 — Skive 5: dialoger fra `siril_open_dialog` er ikke lenger barnevinduer på macOS, med unntak av modale. Kroken ligger i en ny fil, og de fem kallene til `use_native_controls` blir stående.
 - 2026-12-04 — Planen er godkjent av utvikleren, etter plansjekken og beslutningen om ⌘W.
@@ -188,3 +192,14 @@ Uavhengig agent, 2026-12-04, mot master 53828ab: 2 blokkere, 12 bør fikses og 1
 - Fikset: de uverifiserte antagelsene A1–A8 er lagt inn som spørsmål i skive 1 eller som målinger i skive 2.
 
 ## Review
+
+### Fersk review, 2026-12-06, `origin/master...5ca415e76`
+
+Ingen blokkere i koden. Trialen gjelder for HEAD.
+
+- **Bør fikses, K3:** lista over åpne vinduer mangler. Den rettes i en bug-skive, se Decided.
+- **Bør fikses, dialoger:** ikke-modale dialoger fra `siril_open_dialog` har ikke lenger `transient_for` på macOS (`dialogs.c:257-262`). Derfor plasserer AppKit dem, og GTK sentrerer dem ikke over hovedvinduet. Det følger av beslutningen i skive 5, og utvikleren så ikke noe galt i den manuelle sjekken. Det skal stå i PR-beskrivelsen. De 28 andre kallene til `transient_for` står under *For senere* i `trial.md`.
+- **Merknad, `is_window_menu_shortcut`:** tegnene `<`, `>`, `` ` `` og `~` slippes gjennom uten at modifikatorene sjekkes, så for eksempel ⌥⌘< og ⇧⌘, på amerikansk tastatur går også til AppKit. Det rettes ikke: Siril har ingen slike snarveier i dag, fangeren treffer aldri med GTK 4.24, og en endring ville kreve trial på nytt. Det tas med hvis bug-skiva rører `OS_utils.c` uansett. Ellers står det i PR-beskrivelsen.
+- **Merknad:** fangeren er bare testet med syntetiske taster med eldre GTK-oppførsel tvunget på, aldri med en ekte GTK eldre enn 4.24. Det skal stå i PR-beskrivelsen.
+- **Merknad:** menyvalgene bruker `_()` og gir nye strenger å oversette, mens AppKit sine valg følger språket i systemet. Menyen kan derfor blande språk. Det skal stå i PR-beskrivelsen.
+

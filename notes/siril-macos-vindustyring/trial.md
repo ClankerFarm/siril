@@ -48,6 +48,11 @@ Linux og Windows er flagget det samme som før (`-Wl,--unresolved-symbols=ignore
 ikke sammenlignet med `master`, og står for senere. Advarselen om Python-modulen
 (`pyproject.toml`) kommer av at Siril kjøres fra byggemappen, ikke av koden.
 
+## Manuell sjekk
+
+2026-12-06: utvikleren gikk gjennom den manuelle sjekken på `569553cd9` og meldte at alt
+fungerte. Det gjelder tilfellene merket **åpen** over: T3, T4, T5, T8, T9, T11, T12, K7 og K8.
+
 ## Hva trialen fant
 
 - Testløpet og `#ifdef`-kravet holder på siste commit. Ingen regresjon mot utgangstilstanden.
