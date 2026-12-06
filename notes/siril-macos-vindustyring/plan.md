@@ -9,8 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: `/cw-slice bug: Window-menyen viser ingen liste over åpne vinduer (K3)`
-- /cw-trial på nytt etter rettelsen
+- Next action: /cw-trial
 - /cw-review pr
 
 ## Out of scope
@@ -32,6 +31,8 @@ Siril-prosjektet som en merge request.
 - 2026-12-05 — Trial på `569553cd9`: testløpet 28 av 28 OK, K11 OK med avtalte unntak, Window-menyen har alle valg. Funn: Window-menyen viser ingen liste over åpne vinduer (K3). Tastetilfellene T3–T5, T8, T9, T11, T12, K7 og K8 er igjen for utvikleren. Se `trial.md`.
 
 - 2026-12-06 — Manuell sjekk av trial: utvikleren meldte at alt fungerte.
+
+- 2026-12-06 — Bug-skive K3: hovedvinduet (`control_window`) hadde ingen GTK-tittel, og AppKit tar ikke med vinduer med tom tittel i lista i Window-menyen. Klasse: plattform og kjøretid. Bekreftet med `lldb` i kjørende Siril: `title` var tom og `excludedFromWindowsMenu` 0. Med `setTitle:` dukket vinduet opp med en gang. Rettet i `main.c` med `gtk_window_set_title(control_window, "Siril")` i den eksisterende `OS_OSX`-blokken. Headerbaren viser sin egen tittel, så ingenting endrer seg i vinduet. Sjekket av Claude: Window-menyen viser «Siril», med Preferences åpen viser den «Preferences» og «Siril», og når «Siril» velges, blir hovedvinduet hovedvindu. T10: 28 av 28 OK. Søk etter samme klasse: alle andre vinduer i `uifiles/` og i koden har tittel, unntatt `siril_intro.c` (omvisningen) og meldingsdialoger med tom tittel, som er modale. Funnet i slice 5 der bare «Statistics» ble vist, stemmer med dette. Diffen er 4 linjer.
 
 ## Decided
 

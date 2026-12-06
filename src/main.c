@@ -589,6 +589,10 @@ static void siril_app_activate(GApplication *application) {
 		gtk_widget_set_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "main_menu_about")), FALSE);
 		/* Minimize (Cmd+M), Zoom and Bring All to Front in the native Window menu. */
 		siril_macos_complete_window_menu();
+		/* AppKit leaves a window with an empty title out of the Window menu's
+		 * list of windows.  The headerbar draws its own title widget, so this
+		 * title is not shown in the window itself. */
+		gtk_window_set_title(GTK_WINDOW(control_window), "Siril");
 		/* Native traffic lights and full-screen rules for every window. */
 		siril_macos_setup_all_windows();
 #endif
