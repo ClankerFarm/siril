@@ -19,7 +19,7 @@ upstream-koden. Ny kode er GPL-3 som resten av prosjektet; ikke legg inn PolyFor
 
 Følg ClankerFarm-standarden. Pluginen `clanker-workflow` laster arbeidsvanene inn i starten av
 hver økt:
-https://github.com/ClankerFarm/clanker-farm-standard/blob/main/plugins/clanker-workflow/arbeidsvaner.md
+https://github.com/ClankerFarm/clanker-farm-standard/blob/main/plugins/clanker-workflow/working-habits.md
 
 Kort:
 - Spør før push til `master`, merge, sletting, endring av innstillinger og publisering.
