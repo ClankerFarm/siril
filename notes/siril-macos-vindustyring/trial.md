@@ -29,6 +29,12 @@ rettelsen, men den rører bare tittelen på hovedvinduet.
 | T6 fast dialog (Preferences, `resizable=0`) | ja (utvikler, skive 5) | grønn knapp er Zoom, ikke Full Screen. Fill og Enter Full Screen er grå, men **uavklart**: Fill er også grå på hovedvinduet når Siril ligger i bakgrunnen | Claude, delvis |
 | T2–T5, T7–T9, T11, T12, K2, K4, K6–K8 | ja (utvikler, manuell sjekk 2026-12-06) | ikke kjørt på nytt; rettelsen rører ikke disse | **manuell sjekk** |
 
+## Manuell sjekk
+
+2026-12-06, utvikleren på `a419cab07`: med Siril foran er Fill og Full Screen grå på Preferences
+og virker på hovedvinduet (T6 avklart). Å velge «Siril» i Window-menyen med Preferences foran
+virker. ⌘< går rundt hovedvinduet, Statistikk og Preferences, og alle tre står i Window-menyen.
+
 ## Hva trialen fant
 
 - K3 er nå oppfylt: lista over åpne vinduer viser hovedvinduet og dialogene, og den virker til å

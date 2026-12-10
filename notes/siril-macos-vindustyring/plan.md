@@ -9,7 +9,7 @@ Siril-prosjektet som en merge request.
 
 ## What remains, in order
 
-- Next action: manuell sjekk av `trial.md` hos utvikleren, så `/cw-review pr`
+- Next action: /cw-review pr (review-runder på PR #3)
 - /cw-review pr
 
 ## Out of scope
@@ -35,6 +35,8 @@ Siril-prosjektet som en merge request.
 - 2026-12-06 — Bug-skive K3: hovedvinduet (`control_window`) hadde ingen GTK-tittel, og AppKit tar ikke med vinduer med tom tittel i lista i Window-menyen. Klasse: plattform og kjøretid. Bekreftet med `lldb` i kjørende Siril: `title` var tom og `excludedFromWindowsMenu` 0. Med `setTitle:` dukket vinduet opp med en gang. Rettet i `main.c` med `gtk_window_set_title(control_window, "Siril")` i den eksisterende `OS_OSX`-blokken. Headerbaren viser sin egen tittel, så ingenting endrer seg i vinduet. Sjekket av Claude: Window-menyen viser «Siril», med Preferences åpen viser den «Preferences» og «Siril», og når «Siril» velges, blir hovedvinduet hovedvindu. T10: 28 av 28 OK. Søk etter samme klasse: alle andre vinduer i `uifiles/` og i koden har tittel, unntatt `siril_intro.c` (omvisningen) og meldingsdialoger med tom tittel, som er modale. Funnet i slice 5 der bare «Statistics» ble vist, stemmer med dette. Diffen er 4 linjer.
 
 - 2026-12-06 — Trial på `a419cab07`: testløpet 28 av 28 OK lokalt og i CI, K11 OK, K3 er nå oppfylt (lista viser «Siril» og dialogene). Uavklart: grå Fill og Full Screen i bakgrunnen, og ett bytte til «Siril» fra lista som ikke tok. Se `trial.md`.
+
+- 2026-12-06 — Manuell sjekk av trial på `a419cab07`: begge uavklarte punktene virker med Siril foran, og ⌘< går rundt tre vinduer. Alt OK.
 
 ## Decided
 
@@ -205,4 +207,12 @@ Ingen blokkere i koden. Trialen gjelder for HEAD.
 - **Merknad, `is_window_menu_shortcut`:** tegnene `<`, `>`, `` ` `` og `~` slippes gjennom uten at modifikatorene sjekkes, så for eksempel ⌥⌘< og ⇧⌘, på amerikansk tastatur går også til AppKit. Det rettes ikke: Siril har ingen slike snarveier i dag, fangeren treffer aldri med GTK 4.24, og en endring ville kreve trial på nytt. Det tas med hvis bug-skiva rører `OS_utils.c` uansett. Ellers står det i PR-beskrivelsen.
 - **Merknad:** fangeren er bare testet med syntetiske taster med eldre GTK-oppførsel tvunget på, aldri med en ekte GTK eldre enn 4.24. Det skal stå i PR-beskrivelsen.
 - **Merknad:** menyvalgene bruker `_()` og gir nye strenger å oversette, mens AppKit sine valg følger språket i systemet. Menyen kan derfor blande språk. Det skal stå i PR-beskrivelsen.
+
+### Fersk review nr. 2, 2026-12-10, `origin/master...c1d9be080`
+
+Ingen blokkere og ingen «bør fikses». Trialen på `a419cab07` gjelder for HEAD. Tre merknader:
+
+- **K11, `src/tests/meson.build`:** bare linjene 7–11, som velger verdien, ligger i `if platform_osx`. De 8 linjene med `link_args` som bruker `test_ignore_unresolved_arg` ligger utenfor. Det avtalte unntaket gjelder hele filen: på Linux og Windows er verdien den gamle, og `ci` er grønn.
+- **Tittelen på hovedvinduet (`main.c:592-595`):** hvis Siril ikke får satt en arbeidsmappe ved oppstart, setter `set_GUI_CWD` ingen tittelwidget, og headerbaren viser da «Siril» i stedet for ingenting. Kommentaren «not shown in the window itself» stemmer ikke helt i det tilfellet. Det rettes ikke: det er sjeldent, uskadelig og nok en forbedring, og en endring ville kreve trial på nytt. Det skal stå i PR-beskrivelsen.
+- **`siril_macos_setup_all_windows` (`macos_windows.c:130`)** har ingen vakt mot å bli kalt to ganger. Den kalles én gang, og `setup_window` hopper over vinduer den har sett før, så et nytt kall ville bare gi doble, uskadelige tilbakekall. Det rettes ikke.
 
