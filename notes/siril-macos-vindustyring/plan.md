@@ -8,7 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-trial on HEAD. Code changed after the trial on `a419cab07` (last code commit `349d1a935`). Start with *Trial setup* below
+- Next action: `/cw-slice bug`: a minimized dialog comes back from the Dock when Siril loses focus (`orderWindow:` in `update_all_window_levels`, see `trial.md`). Then a new `/cw-trial`
 - The developer's manual check of the cases that need Siril in front
 - /cw-review pr
 
@@ -34,6 +34,7 @@ change is sent to the Siril project as a merge request.
 - 2026-12-06 — Manual check of the trial on `a419cab07`: both unsettled points work with Siril in front, and ⌘< goes around three windows. All OK.
 - 2026-12-16 — Bug review at `high` (see *Review*): five of eight findings fixed, three wait for a check on a Mac. T10: 28 of 28 OK. The new rule for ⌘<, ⌘>, ⌘` and ⌘~ gives the right answer for 14 of 14 synthetic key events run against the code. The notes and the workflow are translated to English.
 - 2026-12-17 — After the bug review: the developer checked T16 and T17 on `2220db62e`, and both work. T18: dialogs now stay in front of the main window through their window level (`update_window_level` in `macos_windows.c`), only while Siril is the active app. Measured first in a small test app: Fill works on a raised window, ⌘M minimizes only the dialog, and lowering the level gives a random order unless the window is also placed above the main window. Checked by Claude in Siril-dev with `lldb`, calling the code for both transitions with Preferences (free) and About (child window) open: both stay in front of the main window in every step, at level 3 when active and 0 when not. T10: 28 of 28 OK. Not checked with Siril in front: real clicks, Fill, Fn+Ctrl and ⌘< on a raised dialog, and T16 and T17 again.
+- 2026-12-16 — Trial on `7d7e18a5f`: the test run 28 of 28 OK and K11 OK. One fault: a minimized dialog comes back from the Dock when Siril loses focus. It came with `349d1a935`. The cases that need Siril in front are not run. See `trial.md`.
 
 ## Decided
 
@@ -188,6 +189,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **Start Siril:** `_build-macos/Siril-dev.app/Contents/MacOS/siril` (bundle id `org.siril.Siril.dev`), with the output to a log outside the repository. Stop an older Siril-dev first, so the trial runs the new build.
 - **What Claude can do with Siril in the background:** read and choose menu items (Window, Settings, About, Quit), list windows and take screenshots. Siril's own buttons, fields and keys do not react there, and Fill and Full Screen are grey on every window.
 - **Window order (T18, T20):** attach `lldb` to the process and read `[NSApp orderedWindows]` with `title` and `level`. Calling `update_all_window_levels(1)` and `(0)` stands in for switching to and from Siril. Dialogs have level 3 when Siril is active and 0 when it is not.
+- **Opening windows from `lldb`:** start Siril with a made-up FITS file as its argument, and stop it with a timed interrupt so it waits in the main loop. Open dialogs through Siril's own actions with `g_action_group_activate_action` on `control_window` (`statistics`, `curves-processing`, `ccd-inspector`, `script-pythonpad`). `nina_light_curve` is turned off without a plate-solved sequence, so open it with `siril_open_dialog`. Minimize with `performMiniaturize:`. After `update_all_window_levels(1)`, call `(0)` again before anything else: Siril is not really active, so the next refresh lowers the dialogs without placing them.
 - **Needs the developer with Siril in front:** real clicks, ⌘ and Fn keys, so T1–T9, T11, T12 and T16–T20. T16 and T17 worked on `2220db62e`, but the window levels changed afterwards, so they run again. T8 also covers popup menus opened from a raised dialog, and opening a file with a dialog open shows whether the file window is hidden behind it.
 - **K11:** for each changed upstream file in `src/` except the meson files, compare `unifdef -UOS_OSX` of `origin/master` and HEAD. They must be identical.
 - **K10:** `macos-build` was lost on `2220db62e` because GitHub had no macOS runner ("not acquired by Runner"). That is the platform, not the code. Run it again with `gh run rerun` if it happens on HEAD.
