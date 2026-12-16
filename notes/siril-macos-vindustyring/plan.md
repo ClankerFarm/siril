@@ -8,8 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: the developer checks T16 and T17 and decides T18 (see *Bug review* at the end), then a fix if one is needed
-- /cw-trial, since code changed after the trial on `a419cab07`
+- Next action: /cw-trial, since code changed after the trial on `a419cab07`
 - /cw-review pr
 
 ## Out of scope
@@ -33,8 +32,11 @@ change is sent to the Siril project as a merge request.
 - 2026-12-06 — Trial on `a419cab07`: the test run 28 of 28 OK locally and in CI, K11 OK, K3 now met. Unsettled: grey Fill and Full Screen in the background, and one switch to "Siril" from the list that did not take. See `trial.md`.
 - 2026-12-06 — Manual check of the trial on `a419cab07`: both unsettled points work with Siril in front, and ⌘< goes around three windows. All OK.
 - 2026-12-16 — Bug review at `high` (see *Review*): five of eight findings fixed, three wait for a check on a Mac. T10: 28 of 28 OK. The new rule for ⌘<, ⌘>, ⌘` and ⌘~ gives the right answer for 14 of 14 synthetic key events run against the code. The notes and the workflow are translated to English.
+- 2026-12-17 — After the bug review: the developer checked T16 and T17 on `2220db62e`, and both work. T18: dialogs now stay in front of the main window through their window level (`update_window_level` in `macos_windows.c`), only while Siril is the active app. Measured first in a small test app: Fill works on a raised window, ⌘M minimizes only the dialog, and lowering the level gives a random order unless the window is also placed above the main window. Checked by Claude in Siril-dev with `lldb`, calling the code for both transitions with Preferences (free) and About (child window) open: both stay in front of the main window in every step, at level 3 when active and 0 when not. T10: 28 of 28 OK. Not checked with Siril in front: real clicks, Fill, Fn+Ctrl and ⌘< on a raised dialog, and T16 and T17 again.
 
 ## Decided
+
+- 2026-12-17 — Dialogs stay in front of the main window when the user clicks in the image (the developer, T18). They keep their own minimize, Fill and Fn+Ctrl, so they are raised by window level and are not child windows again. The Python editor and plot windows are separate windows and are not raised.
 
 - 2026-12-06 — K3 is not narrowed. The list of open windows in the Window menu is fixed in a bug slice before PR #3 is made ready (the developer, after `/cw-review`).
 - 2026-12-05 — Slice 5: dialogs from `siril_open_dialog` are no longer child windows on macOS, except modal ones. The hook is in a new file, and the five calls to `use_native_controls` stay.
@@ -110,8 +112,9 @@ Siril's own tests or an empty image made in Siril is used.
 **Added by the bug review, 2026-12-16**
 - **T16:** Fn+F in the main window, then open Settings (cannot be resized) and Statistics (can be). Expected: both open over the full-screen window, and macOS does not switch Space.
 - **T17:** Open the quit dialog, then click a window in another app that overlaps it. Expected: the Siril dialog does not come forward over the other app.
-- **T18:** Open a non-modal dialog that works on the image, such as Curves, and click in the image. Expected: the developer decides, see *Review*.
+- **T18:** Open a non-modal dialog that works on the image, such as Curves, and click in the image. Expected: the dialog stays in front of the main window, and ⌘M, Fill, Fn+Ctrl+arrow and ⌘< still work on it.
 - **T19:** `edge_dialog` (aberration inspector) and `nina_light_curve` (automated light curve). Expected: ⌘M minimizes only the dialog.
+- **T20:** Open two dialogs, switch to another app whose window overlaps them, and switch back. Expected: the dialogs do not cover the other app, and they are in front of the main window again afterwards.
 
 **Security:** not applicable. The change reads no input, uses no secrets, does not go on the network and asks for no new permissions.
 
@@ -170,7 +173,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **Test cases:** K1 and K2 in T1–T4, and T6. K4 in Statistics (T2).
 - **Diff:** about 30–60 lines, more if the child windows are freed.
 
-`/cw-trial` runs all T cases, T13 to T19 included.
+`/cw-trial` runs all T cases, T13 to T20 included.
 
 ## Run limits
 
@@ -181,7 +184,7 @@ Siril's own tests or an empty image made in Siril is used.
 ## Review and CI
 
 - No automated review runs on the pull request: `@claude review` got only a reaction, and the repository has no Claude workflow. Each review round is a new `cw-reviewer` on the whole diff.
-- `ci` (Linux without GUI) and `macos-build` (macOS with GUI) run on every push to the pull request. Neither opens a window, so T1–T9, T11, T12 and T16–T19 are checked by hand on a Mac.
+- `ci` (Linux without GUI) and `macos-build` (macOS with GUI) run on every push to the pull request. Neither opens a window, so T1–T9, T11, T12 and T16–T20 are checked by hand on a Mac.
 
 ## Open questions
 
@@ -225,9 +228,9 @@ No blockers.
 
 Bug review: high at a420becf1, 8 findings
 
-1. **`dialogs.c`, non-modal dialogs fall behind the main window on a click in the image.** Open. They are no longer child windows, so AppKit does not keep them above it. The developer decides in T18: keep it, or keep dialogs above the main window in another way.
-2. **`macos_windows.c`, fixed-size dialogs opened from full screen may land on another Space.** Open, not confirmed. Checked in T16. If it fails: `FullScreenAuxiliary` instead of `FullScreenNone`.
-3. **`macos_windows.c`, GTK may raise a modal dialog when the user switches apps.** Open, not confirmed. `select_key_in_idle_cb` in GTK 4.24.2 (`gdk/macos/gdkmacosdisplay.c`) picks the first mapped window without `NSWindowStyleMaskMiniaturizable`, which the hook removes from modal windows. Checked in T17.
+1. **`dialogs.c`, non-modal dialogs fall behind the main window on a click in the image.** Fixed 2026-12-17: they are raised by window level while Siril is active. Checked in T18 and T20.
+2. **`macos_windows.c`, fixed-size dialogs opened from full screen may land on another Space.** Refuted by a run: the developer did T16 on `2220db62e`, and both dialogs opened over the full-screen window. Runs again in the trial, since the window level changed afterwards.
+3. **`macos_windows.c`, GTK may raise a modal dialog when the user switches apps.** Refuted by a run: the developer did T17 on `2220db62e`, and the dialog did not come forward. The reason for the doubt: `select_key_in_idle_cb` in GTK 4.24.2 (`gdk/macos/gdkmacosdisplay.c`) picks the first mapped window without `NSWindowStyleMaskMiniaturizable`, which the hook removes from modal windows.
 4. **`dialogs.c`, `edge_dialog` and `nina_light_curve` were still child windows**, since their parent is set in `callbacks.c:2763` and `nina_light_curve.c:76`. Fixed: `siril_open_dialog` clears the parent of non-modal dialogs on macOS. Checked in T19.
 5. **`OS_utils.c`, the window-cycling exemption ignored modifiers.** Fixed: only ⌘ for `<` and `` ` ``, and only ⇧⌘ for `>` and `~`.
 6. **`main.c`, the comment on the window title was not always true.** Fixed.
