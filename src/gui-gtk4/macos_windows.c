@@ -55,12 +55,12 @@ static NSWindow *get_nswindow(GtkWindow *window) {
 }
 
 /* Dialogs opened by siril_open_dialog() are marked; other dialogs are known by
- * their parent.  A modal window with a parent gets its level from GTK. */
+ * their parent.  Modal windows are included: GTK raises them, but AppKit gives
+ * a child window the level of its parent again, which would leave a question
+ * hidden behind the raised dialogs while it blocks them. */
 static gboolean stays_in_front(GtkWindow *window) {
-	gboolean has_parent = gtk_window_get_transient_for(window) != NULL;
-	if (gtk_window_get_modal(window))
-		return !has_parent;
-	return has_parent || g_object_get_data(G_OBJECT(window), "siril-macos-in-front");
+	return gtk_window_get_modal(window) || gtk_window_get_transient_for(window) ||
+			g_object_get_data(G_OBJECT(window), "siril-macos-in-front");
 }
 
 /* A dialog that is not a child window falls behind the main window on a click
@@ -78,8 +78,18 @@ static void update_window_level(GtkWindow *window, gboolean active) {
 			NSWindowCollectionBehaviorManaged | NSWindowCollectionBehaviorParticipatesInCycle];
 
 	NSWindowLevel level = NSNormalWindowLevel;
-	if (active)
-		level = gtk_window_get_modal(window) ? NSModalPanelWindowLevel : NSFloatingWindowLevel;
+	if (active) {
+		GtkWindow *parent = gtk_window_get_transient_for(window);
+		level = NSFloatingWindowLevel;
+		if (gtk_window_get_modal(window) || (parent && gtk_window_get_modal(parent)))
+			level = NSModalPanelWindowLevel;
+		else if (parent)
+			/* AppKit puts a child window last in its level, also when it is
+			 * ordered front.  Such a window can wait for an answer without
+			 * being modal, like the file browser, so keep it above the other
+			 * dialogs. */
+			level = NSFloatingWindowLevel + 1;
+	}
 	if ([nswindow level] != level)
 		[nswindow setLevel:level];
 }
@@ -91,6 +101,11 @@ static void refresh_window_levels(gboolean active) {
 		update_window_level(window, active);
 		g_object_unref(window);
 	}
+}
+
+static void refresh_window_levels_idle(gpointer user_data) {
+	(void) user_data;
+	refresh_window_levels([NSApp isActive]);
 }
 
 static void update_all_window_levels(gboolean active) {
@@ -109,8 +124,11 @@ static void update_all_window_levels(gboolean active) {
 				update_window_level(window, active);
 				/* When lowering, place the window just above the main window, or
 				 * it may end up behind it or over the application the user went
-				 * to.  A child window follows its parent. */
-				if (!active && ![nswindow parentWindow] && [main_nswindow isVisible])
+				 * to.  A child window follows its parent.  A minimized window is
+				 * also in orderedWindows, and ordering it would bring it back from
+				 * the Dock. */
+				if (!active && ![nswindow parentWindow] && ![nswindow isMiniaturized] &&
+						[main_nswindow isVisible])
 					[nswindow orderWindow:NSWindowAbove relativeTo:[main_nswindow windowNumber]];
 			}
 			g_object_unref(window);
@@ -221,9 +239,15 @@ void siril_macos_setup_all_windows(GtkWindow *control_window) {
 	                usingBlock:^(NSNotification *note) { (void) note; update_all_window_levels(TRUE); }];
 	[center addObserverForName:NSApplicationDidResignActiveNotification object:nil queue:nil
 	                usingBlock:^(NSNotification *note) { (void) note; update_all_window_levels(FALSE); }];
-	/* GTK detaches a child window while it is minimized, which resets its level. */
+	/* GTK attaches the child windows again when a window becomes the main window,
+	 * and AppKit then gives them the level of their parent.  Wait until GTK is
+	 * done before setting the levels. */
+	[center addObserverForName:NSWindowDidBecomeMainNotification object:nil queue:nil
+	                usingBlock:^(NSNotification *note) { (void) note; g_idle_add_once(refresh_window_levels_idle, NULL); }];
+	/* GTK detaches a child window while it is minimized, which resets its level,
+	 * and attaches it again when it comes back. */
 	[center addObserverForName:NSWindowDidDeminiaturizeNotification object:nil queue:nil
-	                usingBlock:^(NSNotification *note) { (void) note; refresh_window_levels([NSApp isActive]); }];
+	                usingBlock:^(NSNotification *note) { (void) note; g_idle_add_once(refresh_window_levels_idle, NULL); }];
 
 	GListModel *toplevels = gtk_window_get_toplevels();
 	on_toplevels_changed(toplevels, 0, 0, g_list_model_get_n_items(toplevels), NULL);
