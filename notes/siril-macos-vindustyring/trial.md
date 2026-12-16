@@ -92,10 +92,33 @@ After the runs in the table, the review gave two small changes: a child of a mod
 its parent, and the levels are also set again after a window comes back from the Dock. They are checked with
 `lldb` (simulated) and the test run (28 OK), not with real clicks.
 
-**Not fixed: dialogs in full screen.** The quit dialog does the same in a build without
+**Dialogs in full screen, not fixed in this round.** The quit dialog does the same in a build without
 `siril_macos_setup_all_windows` and with `dialogs.c` from `origin/master`, so it does not come from this
 branch. AppKit does it while GTK attaches the window, before this code sees it. Statistics was not tried
 in that build.
+
+**Fixed afterwards: dialogs in full screen, and closed dialogs that came back.** Checked with real clicks:
+
+| Case | Result |
+|---|---|
+| T16 main window in full screen: quit dialog and Cancel, ⌘O, Statistics, Preferences | **yes**: all open on top of the main window, and nothing is black after Cancel |
+| Leave full screen with Statistics open, then Statistics itself in and out of full screen | **yes** |
+| T21 one closed, one minimized and one open dialog, switch app and back | **yes**. Before the fix, closed Preferences and Open Image came back on the screen when Siril lost focus |
+| T22 ⌘Q and ⌘O with Statistics open | **yes** |
+| T10 test run | **28 OK, 0 failed** |
+
+- macOS opens a window marked `FullScreenPrimary` as its own full-screen window while the active window is in
+  full screen. Dialogs are marked `FullScreenAuxiliary` as long as the main window is in full screen.
+- GTK attaches a child window before `realize` reaches this code, so `addChildWindow:ordered:` is overridden in
+  GTK's window class to mark the child first.
+- The closed dialogs came back for the same reason as the minimized ones: `orderedWindows` includes them, and
+  `orderWindow:` shows them.
+- Statistics was opened through `lldb` in full screen, since Siril's toolbar is hidden there.
+- `gdk_surface_thaw_updates: assertion` comes from GTK. The small GTK program gave it too, without Siril code.
+
+**Manual check by the developer, 2026-12-16,** on Curves with the fixes above: Fn+Ctrl+F, Fn+Ctrl+← and → and ⌘<
+work. Fn+Ctrl+↑ and ↓ do nothing. The developer accepts that. A likely reason is that Curves is too tall for half
+the screen, but that is not checked. Fn+Ctrl+R was not mentioned.
 
 **The `gdk_frame_timings_*` warnings** come from GTK's own frame clock and also without `lldb`. A small GTK
 program without Siril code gave one of them, but not `throttling_hint`. They cannot be fixed in Siril.
@@ -106,12 +129,10 @@ Python editor can be in front of the dialogs then. ⌘H is Siril's own shortcut 
 (`callbacks.c:2080`), so it does not hide the app.
 
 ## For later
-- Resizable and modal dialogs open as their own full-screen windows when the main window is in full
-  screen (see above).
-
 - The `gtk-interface-color-scheme` warning in `callbacks.c`: its own issue for Siril, not this branch.
 - The pointer over the divider between the image and the side panel (from `learning.md`, its own issue).
 - The other calls to `gtk_window_set_transient_for` outside `siril_open_dialog` still make child windows
   (slice 5).
 - The start page shows commit `a420becf1` for a build of `7d7e18a5f`. The hash is set when the build
   folder is configured, so do not use it to tell which build is running.
+- A dialog that is itself in full screen: another dialog opened from it may get its own full-screen window.
