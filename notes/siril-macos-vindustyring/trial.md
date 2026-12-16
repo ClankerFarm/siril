@@ -4,8 +4,9 @@
 GTK 4.24.2. **Compared with:** the previous trial on `a419cab07` (2026-12-06, see the git history) and
 the baseline in `baseline.md`.
 
-**Result: one fault in the code.** A minimized dialog comes back from the Dock when Siril loses focus.
-The cases that need real keys and clicks are not run yet, so the trial is not complete.
+**Result: faults in the window order.** A minimized dialog came back from the Dock when Siril lost focus.
+The follow-up with real clicks found two more. All three are fixed, see *Follow-up* below. T1–T5, T8, T9,
+T11 and the Fn keys are not run on the fixes.
 
 Test data: one made-up FITS image, 900 × 600 pixels with 150 random stars, and a made-up plot with three
 points. Output and logs are outside the repository.
@@ -59,7 +60,54 @@ place of switching to or from Siril. Nothing in this trial used a real key or a 
   did not come in the run before. `lldb` paused Siril many times in both, so the cause is unsettled.
 - The other warnings are the known ones from *Trial setup* in `plan.md`.
 
+## Follow-up with real clicks and keys, 2026-12-16
+
+Run by Claude with full screen control, on `e6ff1b003` and then on the fixes below. TextEdit was the
+other app. Fn keys cannot be sent this way, so Fill, Left and Return to Previous Size were chosen in the
+Window menu. ⌘< gave no change on the dialog, as with synthetic keys before, so it is not checked.
+
+| Case | Before the fixes | After the fixes |
+|---|---|---|
+| Minimized dialog, then switch app | **NO**: Statistics came back from the Dock | **yes**: it stays in the Dock |
+| Hide Siril and show it again | yes | not run again |
+| T18 Curves or Statistics, click in the image | yes | **yes**; Fill, Left, Return to Previous Size and ⌘M work on Curves |
+| T20 two dialogs, switch app and back | – | **yes** |
+| T7, T17 quit dialog, with Statistics open | **NO**: it opened behind Statistics, which it blocks | **yes**: in front at once, ⌘M does nothing, and it does not cover TextEdit |
+| ⌘O with Statistics open | **NO**: Statistics covered the file list | **yes** |
+| T16 Preferences, main window in full screen | – | **yes** |
+| T16 Statistics, main window in full screen | – | **NO**: it opens as its own full-screen window |
+| Quit dialog, main window in full screen | **NO**: its own full-screen window, black after Cancel | **NO**, unchanged |
+| T10 test run | 28 OK | **28 OK, 0 failed** |
+
+**Fixed in `macos_windows.c`**
+
+1. Minimized windows are no longer ordered when Siril loses focus.
+2. Modal dialogs get their level from this code. GTK attaches child windows again when a window becomes
+   the main window (`_gdk_macos_display_surface_became_main`), and AppKit then gives them the level of
+   the parent. Traced with `lldb`. The level is therefore set once more after that.
+3. Child windows that are not modal, such as the file browser, get a level between the other dialogs and
+   the modal ones. AppKit puts a child window last in its level, and `orderFront:` does not change it.
+
+After the runs in the table, the review gave two small changes: a child of a modal window gets the level of
+its parent, and the levels are also set again after a window comes back from the Dock. They are checked with
+`lldb` (simulated) and the test run (28 OK), not with real clicks.
+
+**Not fixed: dialogs in full screen.** The quit dialog does the same in a build without
+`siril_macos_setup_all_windows` and with `dialogs.c` from `origin/master`, so it does not come from this
+branch. AppKit does it while GTK attaches the window, before this code sees it. Statistics was not tried
+in that build.
+
+**The `gdk_frame_timings_*` warnings** come from GTK's own frame clock and also without `lldb`. A small GTK
+program without Siril code gave one of them, but not `throttling_hint`. They cannot be fixed in Siril.
+
+**Seen and accepted:** while another app is active and a modal dialog is open, the other dialogs are
+behind the main window. They are in front again when Siril is active. The developer has accepted that the
+Python editor can be in front of the dialogs then. ⌘H is Siril's own shortcut for the histogram
+(`callbacks.c:2080`), so it does not hide the app.
+
 ## For later
+- Resizable and modal dialogs open as their own full-screen windows when the main window is in full
+  screen (see above).
 
 - The `gtk-interface-color-scheme` warning in `callbacks.c`: its own issue for Siril, not this branch.
 - The pointer over the divider between the image and the side panel (from `learning.md`, its own issue).

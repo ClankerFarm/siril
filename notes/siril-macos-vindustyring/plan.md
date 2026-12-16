@@ -8,7 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: `/cw-slice bug`: a minimized dialog comes back from the Dock when Siril loses focus (`orderWindow:` in `update_all_window_levels`, see `trial.md`). Then a new `/cw-trial`
+- Next action: the developer decides on dialogs in full screen (see `trial.md`, *Follow-up*). Then a new `/cw-trial` on the commit with the window-order fixes
 - The developer's manual check of the cases that need Siril in front
 - /cw-review pr
 
@@ -35,9 +35,11 @@ change is sent to the Siril project as a merge request.
 - 2026-12-16 — Bug review at `high` (see *Review*): five of eight findings fixed, three wait for a check on a Mac. T10: 28 of 28 OK. The new rule for ⌘<, ⌘>, ⌘` and ⌘~ gives the right answer for 14 of 14 synthetic key events run against the code. The notes and the workflow are translated to English.
 - 2026-12-17 — After the bug review: the developer checked T16 and T17 on `2220db62e`, and both work. T18: dialogs now stay in front of the main window through their window level (`update_window_level` in `macos_windows.c`), only while Siril is the active app. Measured first in a small test app: Fill works on a raised window, ⌘M minimizes only the dialog, and lowering the level gives a random order unless the window is also placed above the main window. Checked by Claude in Siril-dev with `lldb`, calling the code for both transitions with Preferences (free) and About (child window) open: both stay in front of the main window in every step, at level 3 when active and 0 when not. T10: 28 of 28 OK. Not checked with Siril in front: real clicks, Fill, Fn+Ctrl and ⌘< on a raised dialog, and T16 and T17 again.
 - 2026-12-16 — Trial on `7d7e18a5f`: the test run 28 of 28 OK and K11 OK. One fault: a minimized dialog comes back from the Dock when Siril loses focus. It came with `349d1a935`. The cases that need Siril in front are not run. See `trial.md`.
+- 2026-12-16 — After the trial: three faults in the window order fixed in `macos_windows.c` (minimized dialogs, modal dialogs and child windows), checked with real clicks. T10: 28 of 28 OK. T16 fails for resizable dialogs. See `trial.md`, *Follow-up*.
 
 ## Decided
 
+- 2026-12-16 — The Python editor may be in front of the dialogs while another app is active (the developer).
 - 2026-12-17 — Dialogs stay in front of the main window when the user clicks in the image (the developer, T18). They keep their own minimize, Fill and Fn+Ctrl, so they are raised by window level and are not child windows again. The Python editor and plot windows are separate windows and are not raised.
 
 - 2026-12-06 — K3 is not narrowed. The list of open windows in the Window menu is fixed in a bug slice before PR #3 is made ready (the developer, after `/cw-review`).
@@ -117,6 +119,8 @@ Siril's own tests or an empty image made in Siril is used.
 - **T18:** Open a non-modal dialog that works on the image, such as Curves, and click in the image. Expected: the dialog stays in front of the main window, and ⌘M, Fill, Fn+Ctrl+arrow and ⌘< still work on it.
 - **T19:** `edge_dialog` (aberration inspector) and `nina_light_curve` (automated light curve). Expected: ⌘M minimizes only the dialog.
 - **T20:** Open two dialogs, switch to another app whose window overlaps them, and switch back. Expected: the dialogs do not cover the other app, and they are in front of the main window again afterwards.
+- **T21:** Minimize a dialog with ⌘M and switch to another app. Expected: it stays in the Dock.
+- **T22:** With Statistics open and the main window in front, press ⌘Q, and then ⌘O. Expected: the quit dialog and the file window open in front of Statistics.
 
 **Security:** not applicable. The change reads no input, uses no secrets, does not go on the network and asks for no new permissions.
 
@@ -175,7 +179,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **Test cases:** K1 and K2 in T1–T4, and T6. K4 in Statistics (T2).
 - **Diff:** about 30–60 lines, more if the child windows are freed.
 
-`/cw-trial` runs all T cases, T13 to T20 included.
+`/cw-trial` runs all T cases, T13 to T22 included.
 
 ## Run limits
 
@@ -250,3 +254,12 @@ Bug review: high at a420becf1, 8 findings
 6. **`main.c`, the comment on the window title was not always true.** Fixed.
 7. **`OS_utils.c`, the comment on `siril_macos_fix_keyboard_shortcuts` stood above another function.** Fixed.
 8. **`macos-build.yml` had Norwegian comments and step names.** Fixed.
+
+### Review of the window-order fixes, 2026-12-16
+
+`cw-reviewer` on the uncommitted diff. No blockers.
+
+- **A file window opened from a modal dialog got a lower level than its parent.** Fixed: it gets the level of the parent.
+- **The Python editor is raised, since `python_gui.c:2467` gives it a parent.** Refuted: `on_python_window_show` clears the parent each time it is shown (`python_gui.c:2960`), and the trial measured level 0 with no parent.
+- **The refresh after a window comes back from the Dock could run before GTK attaches it.** Fixed: it waits until GTK is done.
+- **`g_idle_add_once` needs GLib 2.74, and `meson.build` asks for 2.56.** Not changed: the file is only used on macOS, and the GUI needs GTK 4.12, which needs a newer GLib than that. The exact GLib version is not checked.
