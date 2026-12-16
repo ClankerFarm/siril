@@ -594,7 +594,7 @@ static void siril_app_activate(GApplication *application) {
 		 * set_GUI_CWD() gives it a title widget. */
 		gtk_window_set_title(GTK_WINDOW(control_window), "Siril");
 		/* Native traffic lights and full-screen rules for every window. */
-		siril_macos_setup_all_windows();
+		siril_macos_setup_all_windows(GTK_WINDOW(control_window));
 #endif
 
 		/* Load state of the main windows (position and maximized) */

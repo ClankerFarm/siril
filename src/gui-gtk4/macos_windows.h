@@ -23,7 +23,10 @@
 #include <config.h>
 
 #ifdef OS_OSX
-void siril_macos_setup_all_windows(void);
+#include <gtk/gtk.h>
+
+void siril_macos_setup_all_windows(GtkWindow *control_window);
+void siril_macos_keep_in_front(GtkWindow *window);
 #endif
 
 #endif /* SRC_GUI_MACOS_WINDOWS_H_ */

@@ -31,6 +31,9 @@
 #include "gui-gtk4/curves.h"
 #include "gui-gtk4/dialogs.h"
 #include "gui-gtk4/histogram.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/median.h"
 #include "gui-gtk4/message_dialog.h"
 #include "gui-gtk4/newdeconv.h"
@@ -258,9 +261,11 @@ void siril_open_dialog(gchar *id) {
 	/* On macOS GTK makes a transient window an AppKit child window: it moves
 	 * and minimizes with the main window, and Fill and the Fn+Ctrl shortcuts
 	 * act on the main window.  Keep that for modal dialogs only, and clear a
-	 * parent that was set when the dialog was built. */
+	 * parent that was set when the dialog was built.  The others are kept in
+	 * front of the main window by their window level. */
 	gtk_window_set_transient_for(win, gtk_window_get_modal(win) ?
 			GTK_WINDOW(gtk_builder_get_object(gui.builder, "control_window")) : NULL);
+	siril_macos_keep_in_front(win);
 #else
 	gtk_window_set_transient_for(win, GTK_WINDOW(gtk_builder_get_object(gui.builder, "control_window")));
 #endif
