@@ -1265,25 +1265,13 @@ void siril_watch_system_appearance_changes(void (*callback)(gboolean dark)) {
 #endif /* OS_OSX / _WIN32 / Linux */
 
 #ifdef OS_OSX
-/* GTK4's GdkMacosView does not override performKeyEquivalent:, unlike GTK3's
- * GdkQuartzView which forwarded Cmd+key events directly to GDK.  As a result,
- * Command+key shortcuts never reach GTK4's shortcut controller.
- *
- * Fix: local NSEvent monitor that catches Cmd+key in GDK windows and forwards
- * them via keyDown: so GDK processes them.  Accel strings are registered with
- * <Meta> on macOS (see set_accel_map) so GDK_META_MASK (Command) matches.
- *
- * Native macOS panels (NSOpenPanel, NSAlert …) are left untouched: their
- * content views do not carry the "Gdk" class-name prefix.
- *
- * macOS's own window shortcuts are left to AppKit: the items of the Window
- * menu (Cmd+M, see siril_macos_complete_window_menu) and "Move focus to next
- * window" (Cmd+< on ISO keyboards, Cmd+` on ANSI ones).  From GTK 4.24 the
- * content view is GtkMacosContentView, so this monitor no longer intercepts
- * anything and GTK gets Cmd+key on its own. */
+#define SHORTCUT_MODIFIERS (NSEventModifierFlagCommand | NSEventModifierFlagShift | \
+		NSEventModifierFlagControl | NSEventModifierFlagOption)
+
+/* TRUE if the key event is the shortcut of an item in the menu or one of its
+ * submenus. */
 static gboolean is_window_menu_shortcut(NSMenu *menu, NSEvent *event) {
-	const NSEventModifierFlags mods = NSEventModifierFlagCommand | NSEventModifierFlagShift |
-		NSEventModifierFlagControl | NSEventModifierFlagOption;
+	const NSEventModifierFlags mods = SHORTCUT_MODIFIERS;
 	NSString *chars = [[event charactersIgnoringModifiers] lowercaseString];
 	for (NSMenuItem *item in [menu itemArray]) {
 		if ([item hasSubmenu] && is_window_menu_shortcut([item submenu], event))
@@ -1300,6 +1288,34 @@ static gboolean is_window_menu_shortcut(NSMenu *menu, NSEvent *event) {
 	return FALSE;
 }
 
+/* TRUE for "Move focus to next window": Cmd+< on ISO keyboards and Cmd+` on
+ * ANSI ones.  With Shift, which gives > and ~, it goes to the previous window. */
+static gboolean is_window_cycling_shortcut(NSEvent *event) {
+	NSEventModifierFlags mods = [event modifierFlags] & SHORTCUT_MODIFIERS;
+	NSString *chars = [event charactersIgnoringModifiers];
+	if (mods == NSEventModifierFlagCommand)
+		return [@[@"<", @"`"] containsObject:chars];
+	if (mods == (NSEventModifierFlagCommand | NSEventModifierFlagShift))
+		return [@[@">", @"~"] containsObject:chars];
+	return FALSE;
+}
+
+/* GTK4's GdkMacosView does not override performKeyEquivalent:, unlike GTK3's
+ * GdkQuartzView which forwarded Cmd+key events directly to GDK.  As a result,
+ * Command+key shortcuts never reach GTK4's shortcut controller.
+ *
+ * Fix: local NSEvent monitor that catches Cmd+key in GDK windows and forwards
+ * them via keyDown: so GDK processes them.  Accel strings are registered with
+ * <Meta> on macOS (see set_accel_map) so GDK_META_MASK (Command) matches.
+ *
+ * Native macOS panels (NSOpenPanel, NSAlert …) are left untouched: their
+ * content views do not carry the "Gdk" class-name prefix.
+ *
+ * macOS's own window shortcuts are left to AppKit: the items of the Window
+ * menu (Cmd+M, see siril_macos_complete_window_menu) and "Move focus to next
+ * window" (Cmd+< on ISO keyboards, Cmd+` on ANSI ones).  From GTK 4.24 the
+ * content view is GtkMacosContentView, so this monitor no longer intercepts
+ * anything and GTK gets Cmd+key on its own. */
 void siril_macos_fix_keyboard_shortcuts(void) {
 	[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
 	                                      handler:^NSEvent *(NSEvent *event) {
@@ -1315,10 +1331,8 @@ void siril_macos_fix_keyboard_shortcuts(void) {
 		if (![cls hasPrefix:@"Gdk"])
 			return event;
 
-		/* Leave macOS's window shortcuts to AppKit; Shift gives > and ~
-		 * for the previous window. */
-		NSString *chars = [event charactersIgnoringModifiers];
-		if ([@[@"<", @">", @"`", @"~"] containsObject:chars] ||
+		/* Leave macOS's window shortcuts to AppKit. */
+		if (is_window_cycling_shortcut(event) ||
 				is_window_menu_shortcut([NSApp windowsMenu], event))
 			return event;
 

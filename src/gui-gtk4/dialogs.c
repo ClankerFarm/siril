@@ -257,10 +257,13 @@ void siril_open_dialog(gchar *id) {
 #ifdef OS_OSX
 	/* On macOS GTK makes a transient window an AppKit child window: it moves
 	 * and minimizes with the main window, and Fill and the Fn+Ctrl shortcuts
-	 * act on the main window.  Keep that for modal dialogs only. */
-	if (gtk_window_get_modal(win))
-#endif
+	 * act on the main window.  Keep that for modal dialogs only, and clear a
+	 * parent that was set when the dialog was built. */
+	gtk_window_set_transient_for(win, gtk_window_get_modal(win) ?
+			GTK_WINDOW(gtk_builder_get_object(gui.builder, "control_window")) : NULL);
+#else
 	gtk_window_set_transient_for(win, GTK_WINDOW(gtk_builder_get_object(gui.builder, "control_window")));
+#endif
 	gtk_window_present(win);
 	dialog_is_opened = TRUE;
 	if (entry.type == IMAGE_PROCESSING_DIALOG) {

@@ -1,7 +1,6 @@
-# ClankerFarm: bygger Siril med GUI på macOS og kjører testene (unntatt suiten `perfs`).
-# Upstream sin `macos`-jobb i `.gitlab-ci.yml` kjører bare hos free-astro, så denne jobben
-# sjekker koden bak `OS_OSX`. Pakkene er de samme som i den lokale byggeoppskriften i
-# `notes/siril-macos-vindustyring/baseline.md`. Filen tas ut av bidraget til Siril.
+# ClankerFarm: builds Siril with its GUI on macOS and runs the tests (except the `perfs` suite).
+# The upstream `macos` job in `.gitlab-ci.yml` only runs at free-astro, so this job checks the
+# code behind `OS_OSX`. This file is left out of the contribution to Siril.
 name: macos-build
 on:
   pull_request:
@@ -22,9 +21,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: undermoduler
+      - name: submodules
         run: git submodule update --init --depth 1 subprojects/librtprocess subprojects/yyjson
-      - name: avhengigheter
+      - name: dependencies
         run: |
           brew install meson ninja pkgconf cmake libomp \
             glib gtk4 gtksourceview5 cairo pango gdk-pixbuf \
@@ -32,8 +31,8 @@ jobs:
             jpeg-xl libpng libheif ffms2 ffmpeg libgit2 criterion
       - name: meson setup
         run: |
-          # libomp er keg-only, og <cairo/cairo-svg.h> trenger Homebrew sin include-mappe.
-          # libxisf finnes ikke i Homebrew.
+          # libomp is keg-only, and <cairo/cairo-svg.h> needs Homebrew's include folder.
+          # libxisf is not in Homebrew.
           omp=$(brew --prefix libomp)
           hb=$(brew --prefix)
           export CFLAGS="-I$omp/include -I$hb/include"
