@@ -1,60 +1,60 @@
-# Trial: native vindustyring på macOS
+# Trial: native window management on macOS
 
-**Commit:** `a419cab07` (bug-skiva for K3 er siste kode-commit). **Dato:** 2026-12-06. **Maskin:**
-macOS 27.2.1, GTK 4.24.2, norsk ISO-tastatur. **Sammenlignet med:** forrige trial på `569553cd9`
-(2026-12-05, se git-historikken) og utgangstilstanden i `baseline.md`.
+**Commit:** `a419cab07`. **Date:** 2026-12-06. **Machine:** macOS 27.2.1, GTK 4.24.2, Norwegian ISO
+keyboard. **Compared with:** the previous trial on `569553cd9` (2026-12-05, see the git history) and
+the baseline in `baseline.md`.
 
-Testdata: ingen bildefiler trengs. Utdata og logger ligger utenfor repoet, i Claude sin scratchpad.
-Mellom forrige trial og denne er bare `src/main.c` endret: fire linjer som gir hovedvinduet tittelen
-«Siril» på macOS.
+**This trial does not hold for later commits:** the fixes after the bug review on 2026-12-16 change
+code in `src/`. A new `/cw-trial` is needed.
 
-## Resultater
+Test data: no image files are needed. Output and logs are outside the repository. Between the previous
+trial and this one only `src/main.c` changed: four lines that give the main window the title "Siril"
+on macOS.
 
-«Claude» betyr kjørt av Claude i denne trialen, i Siril-dev med bakgrunnsstyring. «Utvikler» betyr
-sjekket for hånd av utvikleren. Den manuelle sjekken etter forrige trial gikk på kode uten
-rettelsen, men den rører bare tittelen på hovedvinduet.
+## Results
 
-| Tilfelle | Forrige trial (`569553cd9`) | Nå (`a419cab07`) | Kilde |
+"Claude" means run by Claude in this trial, in Siril-dev with background control. "Developer" means
+checked by hand by the developer.
+
+| Case | Previous trial (`569553cd9`) | Now (`a419cab07`) | Source |
 |---|---|---|---|
-| T10/T13 testløpet | 28 OK, 0 feil | **28 OK, 0 feil** | Claude, lokalt bygg |
-| T15/K11 `#ifdef OS_OSX` | OK med avtalte unntak | **OK, samme unntak**; de fire nye linjene i `main.c` ligger i `OS_OSX`-blokken | Claude, skript |
-| T14/K10 `macos-build` | grønn | **grønn på `a419cab07`**: 28 OK, 0 feil, 8 min; `ci` (Linux) også grønn, 28 OK | GitHub Actions, utkast-PR #3 |
-| T1 K1 hovedvindu | ja | **ja**, og headerbaren viser «Siril-1.5.0» og mappen som før | Claude |
-| T1 K3 menyvalg | alle finnes | **alle finnes** | Claude |
-| K3 liste over vinduer, bare hovedvinduet | **nei** | **ja**: «Siril» | Claude |
-| K3 liste med Preferences åpen | – | **ja**: «Preferences» og «Siril» | Claude |
-| K3 velg et vindu i lista | – | **ja**: et minimert Preferences kommer tilbake og blir hovedvindu | Claude |
-| K5 Minimize på en dialog | ja (utvikler) | **ja**: bare Preferences minimeres, hovedvinduet blir hovedvindu | Claude |
-| K1 Preferences | – | **ja**: Close, Minimize, Zoom | Claude |
-| T6 fast dialog (Preferences, `resizable=0`) | ja (utvikler, skive 5) | grønn knapp er Zoom, ikke Full Screen. Fill og Enter Full Screen er grå, men **uavklart**: Fill er også grå på hovedvinduet når Siril ligger i bakgrunnen | Claude, delvis |
-| T2–T5, T7–T9, T11, T12, K2, K4, K6–K8 | ja (utvikler, manuell sjekk 2026-12-06) | ikke kjørt på nytt; rettelsen rører ikke disse | **manuell sjekk** |
+| T10/T13 test run | 28 OK, 0 failed | **28 OK, 0 failed** | Claude, local build |
+| T15/K11 `#ifdef OS_OSX` | OK with agreed exceptions | **OK, same exceptions**; the four new lines in `main.c` are in the `OS_OSX` block | Claude, script |
+| T14/K10 `macos-build` | green | **green on `a419cab07`**: 28 OK, 0 failed, 8 min; `ci` (Linux) also green, 28 OK | GitHub Actions, draft PR #3 |
+| T1 K1 main window | yes | **yes**, and the headerbar shows "Siril-1.5.0" and the folder as before | Claude |
+| T1 K3 menu items | all present | **all present** | Claude |
+| K3 window list, main window only | **no** | **yes**: "Siril" | Claude |
+| K3 list with Preferences open | – | **yes**: "Preferences" and "Siril" | Claude |
+| K3 choose a window in the list | – | **yes**: a minimized Preferences comes back and becomes the main window | Claude |
+| K5 Minimize on a dialog | yes (developer) | **yes**: only Preferences is minimized, the main window becomes the main window | Claude |
+| K1 Preferences | – | **yes**: Close, Minimize, Zoom | Claude |
+| T6 fixed-size dialog (Preferences, `resizable=0`) | yes (developer, slice 5) | **yes**: the green button is Zoom, not Full Screen, and Fill and Enter Full Screen are grey with Siril in front | Claude and developer |
+| T2–T5, T7–T9, T11, T12, K2, K4, K6–K8 | yes (developer, manual check 2026-12-06) | not run again, except ⌘< around three windows; only the main window's title changed | developer |
 
-## Manuell sjekk
+## Manual check
 
-2026-12-06, utvikleren på `a419cab07`: med Siril foran er Fill og Full Screen grå på Preferences
-og virker på hovedvinduet (T6 avklart). Å velge «Siril» i Window-menyen med Preferences foran
-virker. ⌘< går rundt hovedvinduet, Statistikk og Preferences, og alle tre står i Window-menyen.
+2026-12-06, the developer on `a419cab07`: with Siril in front, Fill and Full Screen are grey on
+Preferences and work on the main window (T6 settled). Choosing "Siril" in the Window menu with
+Preferences in front works. ⌘< goes around the main window, Statistics and Preferences, and all three
+are in the Window menu.
 
-## Hva trialen fant
+## What the trial found
 
-- K3 er nå oppfylt: lista over åpne vinduer viser hovedvinduet og dialogene, og den virker til å
-  bytte vindu og hente fram et minimert vindu.
-- Ingen regresjon: testløpet, `#ifdef`-kravet, trafikklysene og headerbaren er som i forrige trial.
-- Én gang ble ikke «Siril» hovedvindu da det ble valgt i lista mens Preferences var foran. Andre
-  ganger virket det. Med bakgrunnsstyring er Siril aldri den aktive appen, så det kan være
-  bakgrunnsstyringen. Det er **uavklart** og står i den manuelle sjekken.
-- Advarslene i terminalen er andre enn sist: `Gtk-WARNING: Use GtkSettings:gtk-interface-color-scheme instead`,
-  som kommer fra Siril sin egen kode (`callbacks.c:270`, `gtk-application-prefer-dark-theme`), og
-  `Gdk-WARNING: gdk_frame_timings_presented() called on skipped frame` ved oppstart. Ingen av dem
-  kommer fra denne grenen. `GtkGizmo`-advarselen fra forrige trial kom ikke denne gangen.
+- K3 is met: the list of open windows shows the main window and the dialogs, and it can switch window
+  and bring back a minimized one.
+- No regression: the test run, the `#ifdef` requirement, the traffic lights and the headerbar are as in
+  the previous trial.
+- Once, "Siril" did not become the main window when chosen in the list with Preferences in front. Siril
+  is never the active app under background control. The manual check settled it: it works with Siril in
+  front.
+- The warnings in the terminal are `Gtk-WARNING: Use GtkSettings:gtk-interface-color-scheme instead`,
+  from Siril's own code (`callbacks.c:270`, `gtk-application-prefer-dark-theme`), and
+  `Gdk-WARNING: gdk_frame_timings_presented() called on skipped frame` at startup. The second one has
+  not been compared with `master`. The `GtkGizmo` warning from the previous trial did not come.
 
-## For senere
+## For later
 
-- `Gtk-WARNING` om `gtk-interface-color-scheme` i `callbacks.c`: en egen sak for Siril, ikke denne
-  grenen.
-- Musepekeren over skillet mellom bildet og sidepanelet (fra `learning.md`, egen sak).
-- De 28 andre kallene til `gtk_window_set_transient_for` gjør fortsatt vinduene til barnevinduer
-  (skive 5).
-- Merknadene fra den ferske reviewen, som skal stå i PR-beskrivelsen: plasseringen av ikke-modale
-  dialoger, at unntakene i ⌘-fangeren ikke sjekker modifikatorer, at fangeren ikke er testet med
-  ekte eldre GTK, og at menyen kan blande språk.
+- The `gtk-interface-color-scheme` warning in `callbacks.c`: its own issue for Siril, not this branch.
+- The pointer over the divider between the image and the side panel (from `learning.md`, its own issue).
+- The other calls to `gtk_window_set_transient_for` outside `siril_open_dialog` still make child windows
+  (slice 5).

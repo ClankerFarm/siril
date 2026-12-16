@@ -1,100 +1,96 @@
-# Skive 1: test med en liten GTK4-app
+# Slice 1: test with a small GTK4 app
 
-**Dato:** 2026-12-05. **Maskin:** macOS 27.2.1, norsk ISO-tastatur. **GTK:** 4.24.2 fra Homebrew.
+**Date:** 2026-12-05. **Machine:** macOS 27.2.1, Norwegian ISO keyboard. **GTK:** 4.24.2 from Homebrew.
 
-Testappen (rundt 200 linjer Objective-C og C) lå i en scratchpad-mappe og er ikke lagt i repoet. Den
-åpnet fire vinduer slik Siril lager dem:
+The test app (about 200 lines of Objective-C and C) was in a scratch folder and is not in the
+repository. It opened four windows the way Siril makes them:
 
-- **A:** `GtkApplicationWindow` koblet til appen, med headerbar og `use_native_controls`
-- **B:** `GtkWindow` fra GtkBuilder, uten `set_application` og uten headerbar
-- **C:** `gtk_window_new()` med headerbar og `use_native_controls`
-- **D:** `gtk_window_new()` med `resizable = FALSE` (for T6)
+- **A:** `GtkApplicationWindow` attached to the app, with a headerbar and `use_native_controls`
+- **B:** `GtkWindow` from GtkBuilder, without `set_application` and without a headerbar
+- **C:** `gtk_window_new()` with a headerbar and `use_native_controls`
+- **D:** `gtk_window_new()` with `resizable = FALSE` (for T6)
 
-Valg ved oppstart: Window-meny fra `gtk_application_set_menubar`, egen meny med Objective-C, ingen
-meny, eller våre valg flettet inn i `NSApp.windowsMenu` (`merge`). ⌘-fanger: ingen, en nøyaktig
-kopi av Sirils, eller Sirils fanger som også kjenner igjen GTK 4.24 sin visning, med eller uten unntak.
-Appen logget hver tast fra en lokal `NSEvent`-monitor og fra en `GtkEventControllerKey` på hvert
-vindu, og skrev en rapport om hvert `NSWindow` og hele menylinjen.
+Choices at startup: a Window menu from `gtk_application_set_menubar`, our own menu in Objective-C, no
+menu, or our items merged into `NSApp.windowsMenu` (`merge`). ⌘-key monitor: none, an exact copy of
+Siril's, or Siril's monitor that also recognises GTK 4.24's view, with or without exemptions.
+The app logged every key from a local `NSEvent` monitor and from a `GtkEventControllerKey` on each
+window, and wrote a report on every `NSWindow` and the whole menu bar.
 
-Utvikleren sjekket alt i tabellen for hånd. Loggen ble lest underveis.
+The developer checked everything in the table by hand. The log was read along the way.
 
-## Svar på spørsmålene i skive 1
+## Answers to the questions in slice 1
 
-1. **Grønn-knapp-menyen (K2):** Ja. Hold over den grønne knappen i A, B og C, og macOS sin meny med
-   Fill, Center, Move & Resize og Full Screen kommer.
-2. **Vindu uten headerbar:** B fikk macOS sine egne trafikklys, og ingen GTK-knapper. `styleMask`
-   er `0xf` for B mot `0x800f` for A og C. A og C har i tillegg `fullSizeContentView`. **Et vindu
-   trenger ikke headerbar for å få ekte knapper.** `use_native_controls` gjelder bare vinduer som
-   allerede har en headerbar, for at GTK ikke skal tegne egne knapper i den.
-3. **Window-meny:**
-   - Når appen ikke setter noen menylinje, slik Siril i dag, lager GTK `NSApp.windowsMenu`.
-     macOS fyller den med Fill (Fn+Ctrl+F), Center (Fn+Ctrl+C), Enter Full Screen (Fn+F),
-     Move & Resize, Full Screen Tile og en liste over **alle** vinduene, også B, C og D, som ikke er
-     koblet til appen. Den mangler Minimize og Zoom.
-   - Med `gtk_application_set_menubar` og en undermeny som heter «Window» får vi bare våre egne
-     valg. macOS legger ikke til noe.
-   - En ny `NSMenu` satt med `[NSApp setWindowsMenu:]` gir **to** Window-menyer, vår og GTK sin.
-   - **Det som virker:** sett inn Minimize (⌘M), Zoom og Bring All to Front i den
-     `NSApp.windowsMenu` GTK allerede har laget. Da blir det én meny, og macOS legger selv til
-     Minimize All, Zoom All og Arrange in Front som valg man ser med ⌥. Menyen finnes allerede når
-     `activate` kjøres. **Objective-C er nødvendig, men bare rundt 10 linjer.**
-4. **Fn+Ctrl+F og ⌘M:** Fn+Ctrl+F, C, R og piltastene virker i A, B og C uten endringer. ⌘M
-   virker først når Minimize står i Window-menyen.
-5. **Sirils ⌘-fanger:**
-   - **Med GTK 4.24 gjør fangeren ingenting.** Innholdsvisningen heter `GtkMacosContentView`, så
-     testen `hasPrefix:@"Gdk"` slår aldri til. GTK får likevel ⌘-tastene selv, med
-     `GDK_META_MASK` (`mods=0x10000000` i loggen), og tasten går *også* videre til
-     macOS-menyen. ⌘M minimerte og ⌘< byttet vindu med en nøyaktig kopi av Sirils fanger.
-   - Når fangeren treffer, som med eldre GTK der visningen het `Gdk…`, stopper den ⌘M og ⌘<.
-     Fn+F går fri, fordi den ikke har ⌘.
-   - Med unntak for ⌘M og ⌘< virket begge igjen. ⌘W kom fortsatt fram til GTK
-     (`[gtk] A fikk w mods=0x10000000`), slik Sirils «lukk bildet» trenger.
-6. **`window-added`:** Utløses bare for A. B, C og D gir ingen signal. **Det trengs en annen
-   krok** for trafikklys og stil. Valgene i Window-menyen og vinduslista trenger ingen krok, for
-   macOS tar med alle vinduer av seg selv.
+1. **The green-button menu (K2):** Yes. Hold the pointer over the green button in A, B and C, and
+   macOS's menu with Fill, Center, Move & Resize and Full Screen appears.
+2. **A window without a headerbar:** B got macOS's own traffic lights and no GTK buttons. `styleMask`
+   is `0xf` for B and `0x800f` for A and C, which also have `fullSizeContentView`. **A window does
+   not need a headerbar to get native buttons.** `use_native_controls` only matters for windows that
+   already have a headerbar, so that GTK does not draw its own buttons in it.
+3. **Window menu:**
+   - When the app sets no menu bar, as in Siril today, GTK makes `NSApp.windowsMenu`. macOS fills it
+     with Fill (Fn+Ctrl+F), Center (Fn+Ctrl+C), Enter Full Screen (Fn+F), Move & Resize, Full Screen
+     Tile and a list of **all** windows, also B, C and D, which are not attached to the app. Minimize
+     and Zoom are missing.
+   - With `gtk_application_set_menubar` and a submenu named "Window" we get only our own items. macOS
+     adds nothing.
+   - A new `NSMenu` set with `[NSApp setWindowsMenu:]` gives **two** Window menus, ours and GTK's.
+   - **What works:** insert Minimize (⌘M), Zoom and Bring All to Front into the `NSApp.windowsMenu`
+     GTK has already made. That gives one menu, and macOS itself adds Minimize All, Zoom All and
+     Arrange in Front as the items shown with ⌥. The menu exists when `activate` runs.
+     **Objective-C is needed, but only about 10 lines.**
+4. **Fn+Ctrl+F and ⌘M:** Fn+Ctrl+F, C, R and the arrow keys work in A, B and C without changes. ⌘M
+   works only once Minimize is in the Window menu.
+5. **Siril's ⌘-key monitor:**
+   - **With GTK 4.24 the monitor does nothing.** The content view is named `GtkMacosContentView`, so
+     the test `hasPrefix:@"Gdk"` is never true. GTK still gets the ⌘ keys itself, with
+     `GDK_META_MASK` (`mods=0x10000000` in the log), and the key *also* goes on to the macOS menu. ⌘M
+     minimized and ⌘< switched windows with an exact copy of Siril's monitor.
+   - When the monitor does fire, as with an older GTK where the view was named `Gdk…`, it stops ⌘M and
+     ⌘<. Fn+F gets through, because it has no ⌘.
+   - With exemptions for ⌘M and ⌘< both worked again. ⌘W still reached GTK
+     (`mods=0x10000000` in window A), as Siril's "close image" needs.
+6. **`window-added`:** Fires only for A. B, C and D give no signal. **Another hook is needed** for
+   traffic lights and style. The Window-menu items and the window list need no hook, because macOS
+   includes all windows by itself.
 
-## Testtilfeller
+## Test cases
 
-| Tilfelle | A | B | C | D | Merknad |
+| Case | A | B | C | D | Note |
 |---|---|---|---|---|---|
-| K1 ekte trafikklys, ingen GTK-knapper | ja | ja | ja | ja | |
-| K2 meny på grønn knapp | ja | ja | ja | – | |
-| K3 Window-meny med valg og vindusliste | ja | ja | ja | ja | med `merge` |
-| K4 Fn+Ctrl+F/C/R/piler | ja | ja | ja | nei | D: se T6 |
-| K5 ⌘M | ja | ja | – | – | når Minimize står i menyen |
-| K6 bytt vindu | ja | | | | tasten er **⌘<** på norsk tastatur, ikke ⌘` |
-| K7 fullskjerm | ja | | | | tasten er **Fn+F**, ikke ⌃⌘F |
-| T6 Fn+Ctrl+F på D | | | | ja | ingenting skjer, Fill er grått, ingen GTK-advarsel |
+| K1 native traffic lights, no GTK buttons | yes | yes | yes | yes | |
+| K2 menu on the green button | yes | yes | yes | – | |
+| K3 Window menu with items and window list | yes | yes | yes | yes | with `merge` |
+| K4 Fn+Ctrl+F/C/R/arrows | yes | yes | yes | no | D: see T6 |
+| K5 ⌘M | yes | yes | – | – | when Minimize is in the menu |
+| K6 switch window | yes | | | | the key is **⌘<** on a Norwegian keyboard, not ⌘` |
+| K7 full screen | yes | | | | the key is **Fn+F**, not ⌃⌘F |
+| T6 Fn+Ctrl+F on D | | | | yes | nothing happens, Fill is grey, no GTK warning |
 
-Med ⌘M, ⌘< og ⌘W mener tabellen tastene uten Sirils fanger eller med listen over unntak.
+For ⌘M, ⌘< and ⌘W the table means the keys without Siril's monitor, or with the list of exemptions.
 
-**Funnet fra T6:** D kan likevel gå i fullskjerm, fra den grønne knappen eller med Fn+F.
-Etterpå blir D liggende like stor som skjermen. `collectionBehavior` har `FullScreenPrimary` også
-for vinduer som ikke kan endre størrelse. Det er en ekte feil for faste dialoger i Siril.
+**Found in T6:** D can still go to full screen, from the green button or with Fn+F. Afterwards D stays
+as large as the screen. `collectionBehavior` has `FullScreenPrimary` also for windows that cannot be
+resized. That is a real bug for fixed-size dialogs in Siril.
 
-**⌘W (K8):** GTK lukker ikke et vindu på ⌘W av seg selv. Etter K8 skjer det da ingenting i
-Statistikk-dialogen.
+**⌘W (K8):** GTK does not close a window on ⌘W by itself. By K8, nothing then happens in the
+Statistics dialog.
 
-## Anbefaling: gå videre, med disse endringene i planen
+## Recommendation: go on, with these changes to the plan
 
-Endringene trenger godkjenning fra utvikleren før de føres inn i planen.
+The developer must approve the changes before they go into the plan.
 
-1. **K7 og T9:** ⌃⌘F byttes med **Fn+F**, som er macOS sin snarvei og står i den innebygde
-   menyen.
-2. **K6 og T5:** ⌘` byttes med «macOS sin snarvei for *Flytt fokus til neste vindu*». Den er ⌘< på
-   norsk tastatur. Unntakene i fangeren bør ikke gjenkjenne tegnet, siden tasten varierer med
-   tastaturet. Et forslag er å slippe gjennom alt som har en `keyEquivalent` i `NSApp.windowsMenu`,
-   og i tillegg ⌘< og ⌘`.
-3. **Skive 3 blir mindre:** ingen `gtk_application_set_menubar`. Sett inn Minimize, Zoom og Bring All
-   to Front i `NSApp.windowsMenu` med Objective-C i `OS_utils.c`, og kall det fra `main.c`.
-4. **Skive 4 endrer innhold:** skive 2 må måle om Sirils ⌘-snarveier (⌘O, ⌘W, ⌘F) virker med
-   GTK 4.24, når fangeren ikke treffer. Gjør de det, trenger fangeren bare en liste over unntak for
-   eldre GTK, eller et sjekk på versjonen. Unntakene virker uansett, som kjøring 3b viser.
-5. **Skive 5:** `window-added` holder ikke. Kroken må være `siril_open_dialog` pluss
-   `gtk_window_new()`-stedene, slik åpent spørsmål 2 foreslår. Den kan også være en global
-   `notify::realized` eller et `NSWindowDidBecomeKeyNotification` i Objective-C. Vinduer uten
-   headerbar trenger ingenting for å få ekte knapper. Skive 5 bør i tillegg slå av fullskjerm
-   (`NSWindowCollectionBehaviorFullScreenNone`) for vinduer som ikke kan endre størrelse.
-6. Den nye kroken og fullskjermfeilen for faste vinduer bør legges inn i T6.
-
-**Commit:** se commiten som la til denne filen.
+1. **K7 and T9:** ⌃⌘F becomes **Fn+F**, which is macOS's shortcut and stands in the built-in menu.
+2. **K6 and T5:** ⌘` becomes "macOS's shortcut for *Move focus to next window*". It is ⌘< on a
+   Norwegian keyboard. The exemptions in the monitor should not recognise the character, since the key
+   varies with the keyboard. One proposal is to let through everything with a `keyEquivalent` in
+   `NSApp.windowsMenu`, plus ⌘< and ⌘`.
+3. **Slice 3 gets smaller:** no `gtk_application_set_menubar`. Insert Minimize, Zoom and Bring All to
+   Front into `NSApp.windowsMenu` with Objective-C in `OS_utils.c`, and call it from `main.c`.
+4. **Slice 4 changes content:** slice 2 must measure whether Siril's ⌘ shortcuts (⌘O, ⌘W, ⌘F) work
+   with GTK 4.24, where the monitor does not fire. If they do, the monitor only needs a list of
+   exemptions for older GTK, or a version check. The exemptions work either way.
+5. **Slice 5:** `window-added` is not enough. The hook must be `siril_open_dialog` plus the
+   `gtk_window_new()` places, or a global `notify::realized` or `NSWindowDidBecomeKeyNotification` in
+   Objective-C. Windows without a headerbar need nothing to get native buttons. Slice 5 should also
+   turn off full screen (`NSWindowCollectionBehaviorFullScreenNone`) for windows that cannot be resized.
+6. The new hook and the full-screen bug for fixed-size windows should go into T6.

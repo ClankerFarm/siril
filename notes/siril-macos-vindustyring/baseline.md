@@ -1,12 +1,12 @@
-# Skive 2: lokalt bygg av Siril og utgangstilstanden
+# Slice 2: local build of Siril and the baseline
 
-**Dato:** 2026-12-05. **Maskin:** macOS 27.2.1, norsk ISO-tastatur. **Kode:** `0001-macos-vindustyring`,
-som er Siril `master` (53828ab) pluss commiten som lenker testene på macOS (915f569c4). Ingen
-endringer i `src/`.
+**Date:** 2026-12-05. **Machine:** macOS 27.2.1, Norwegian ISO keyboard. **Code:**
+`0001-macos-vindustyring`, which is Siril `master` (53828ab) plus the commit that links the tests on
+macOS (915f569c4). No changes to the application code.
 
-## Byggeoppskrift
+## Build recipe
 
-Alt Siril trenger, unntatt libxisf, finnes i Homebrew. Pakkene er de samme som i
+Everything Siril needs, except libxisf, is in Homebrew. The packages are the same as in
 `.github/workflows/macos-build.yml`:
 
 ```bash
@@ -29,63 +29,64 @@ ninja -C _build-macos && meson test -C _build-macos --no-suite perfs --print-err
 _build-macos/src/siril
 ```
 
-Avvik fra en vanlig Linux-oppskrift, alle uten endringer i koden:
+Differences from a normal Linux recipe, all without changes to the code:
 
-- **libxisf** finnes ikke i Homebrew. Siril bygges med `-DlibXISF=false`, altså uten XISF-støtte.
-- **libomp** er keg-only. `meson.build:397` legger til `-lomp` og `-fopenmp` på macOS, men ingen sti.
-  Uten `CFLAGS` og `LDFLAGS` finner bygget ikke `omp.h`.
-- **`<cairo/cairo-svg.h>`** (`siril_plot.c:25`) blir ikke funnet uten `-I$(brew --prefix)/include`,
-  fordi pkg-config bare gir `.../include/cairo`.
-- **libcurl** kommer fra macOS sin SDK (8.7.1), ikke fra Homebrew.
+- **libxisf** is not in Homebrew. Siril is built with `-DlibXISF=false`, so without XISF support.
+- **libomp** is keg-only. `meson.build:397` adds `-lomp` and `-fopenmp` on macOS, but no path.
+  Without `CFLAGS` and `LDFLAGS` the build does not find `omp.h`.
+- **`<cairo/cairo-svg.h>`** (`siril_plot.c:25`) is not found without `-I$(brew --prefix)/include`,
+  because pkg-config only gives `.../include/cairo`.
+- **libcurl** comes from the macOS SDK (8.7.1), not from Homebrew.
 
-Bygget tok 1 min 27 s fra tom mappe. Det kom 51 advarsler fra kompilatoren og ingen feil.
+The build took 1 min 27 s from an empty folder, with 51 compiler warnings and no errors.
 
-## Versjoner
+## Versions
 
-GTK 4.24.2 (kravet er 4.18 eller nyere for `use_native_controls`), GLib 2.90.2,
-gtksourceview 5.22.0, criterion 2.5.0, libomp 23.1.7, OpenCV 5.1.0.
+GTK 4.24.2 (`use_native_controls` needs 4.18 or newer), GLib 2.90.2, gtksourceview 5.22.0,
+criterion 2.5.0, libomp 23.1.7, OpenCV 5.1.0.
 
-## T10: Siril sitt eget testløp
+## T10: Siril's own test run
 
-28 tester, 28 OK og 0 feil. Inne i Claude sin sandkasse feiler alle 28 etter 0,3 s, fordi
-Criterion ikke får starte meldingsserveren sin (`Operation not permitted`) og OpenMP ikke får
-skrive i `/tmp`. Det er sandkassen, ikke Siril.
+28 tests, 28 OK and 0 failed. Inside Claude's sandbox all 28 fail after 0.3 s, because Criterion may
+not start its message server (`Operation not permitted`) and OpenMP may not write to `/tmp`. That is
+the sandbox, not Siril.
 
-## T1–T4, T11 og T12 før endringen
+## T1–T4, T11 and T12 before the change
 
-Sjekket for hånd av utvikleren.
+Checked by hand by the developer.
 
-| | Hovedvindu (T1) | Statistikk (T2) | Python-editor (T3) | Plottvindu (T4) |
+| | Main window (T1) | Statistics (T2) | Python editor (T3) | Plot window (T4) |
 |---|---|---|---|---|
-| K1 ekte trafikklys | ja | ja | ja | ja |
-| K2 meny på grønn knapp | ja | ja | – | – |
-| K3 Window-meny | se under | se under | se under | se under |
-| K4 Fn+Ctrl+F og C | ja | ja | ja | ja |
-| K4 Fn+Ctrl+piltast og R | **nei** | **nei** | **nei** | **nei** |
-| K5 ⌘M | nei | nei | | |
-| K6 ⌘< | nei | nei | | |
-| K7 Fn+F | ja | ja | | |
-| K8 ⌘W | ja, lukker bildet | nei, ingenting skjer | | |
-| K9 (T11) | ja, ⌘O og ⌘F | – | ja, ⌘Z og ⌘Y | – |
-| T12 egen menylinje | | | ja: File, Edit, Script, Preferences, Help | |
+| K1 native traffic lights | yes | yes | yes | yes |
+| K2 menu on the green button | yes | yes | – | – |
+| K3 Window menu | see below | see below | see below | see below |
+| K4 Fn+Ctrl+F and C | yes | yes | yes | yes |
+| K4 Fn+Ctrl+arrow and R | **no** | **no** | **no** | **no** |
+| K5 ⌘M | no | no | | |
+| K6 ⌘< | no | no | | |
+| K7 Fn+F | yes | yes | | |
+| K8 ⌘W | yes, closes the image | no, nothing happens | | |
+| K9 (T11) | yes, ⌘O and ⌘F | – | yes, ⌘Z and ⌘Y | – |
+| T12 own menu bar | | | yes: File, Edit, Script, Preferences, Help | |
 
-**Window-menyen finnes allerede**, slik spike-en viste for en app uten menylinje. Den har Fill
+**The Window menu already exists**, as the spike showed for an app without a menu bar. It has Fill
 (Fn+Ctrl+F), Center (Fn+Ctrl+C), Enter Full Screen (Fn+F), Move & Resize, Full Screen Tile, Remove
-Window from Set og macOS sine valg for faner (grå). **Minimize, Zoom og Bring All to Front
-mangler**, og derfor virker ikke ⌘M. Det er det skive 3 legger til. Menylinja har bare `siril`,
-`Edit` og `Window`.
+Window from Set and macOS's items for tabs (grey). **Minimize, Zoom and Bring All to Front are
+missing**, and that is why ⌘M does not work. Slice 3 adds them. The menu bar has only `siril`, `Edit`
+and `Window`.
 
-**Nytt funn, avvik fra spike-en:** Fn+Ctrl+piltast og Fn+Ctrl+R virker ikke i noe Siril-vindu,
-men de virket i testappen. Fn+Ctrl+F og C virker. Siril har egne snarveier på `<Primary>Left`,
-`Right`, `Up` og `Down` (roter og speil) og `<Primary>r` (`callbacks.c:2092-2097`), og
-Python-editoren bruker `<Primary>r` (`python_gui.c:504`). Det er en mulig forklaring, men den er
-ikke sjekket. Det må måles i skive 4 sammen med ⌘-fangeren, før K4 kan bli grønn.
+**New finding, different from the spike:** Fn+Ctrl+arrow and Fn+Ctrl+R work in no Siril window, but
+they worked in the test app. Fn+Ctrl+F and C work. Siril has its own shortcuts on `<Primary>Left`,
+`Right`, `Up` and `Down` (rotate and mirror) and `<Primary>r` (`callbacks.c:2092-2097`), and the Python
+editor uses `<Primary>r` (`python_gui.c:504`). That is a possible explanation, not a checked one. It
+must be measured in slice 4 together with the ⌘-key monitor, before K4 can be met.
 
-**⌘<, K6:** virker ikke i dag. Med GTK 4.24 gjør fangeren ingenting (spike-en), så noe annet
-stopper tasten. Det måles også i skive 4.
+**⌘<, K6:** does not work today. With GTK 4.24 the monitor does nothing (the spike), so something else
+stops the key. That is also measured in slice 4.
 
-**⌘O, ⌘W og ⌘F** virker i Siril med fangeren som den er i dag. Med GTK 4.24 får GTK tastene selv.
+**⌘O, ⌘W and ⌘F** work in Siril with the monitor as it is today. With GTK 4.24, GTK gets the keys itself.
 
 ## K10
 
-`macos-build` er grønn på `d398bbdeb` i utkast-PR #3 i `ClankerFarm/siril`. Den kjører på `macos-15`, med 28 OK, 0 feil og 5 min 12 s. Jobben `ci` (Linux uten GUI) er også grønn.
+`macos-build` is green on `d398bbdeb` in draft PR #3 in `ClankerFarm/siril`. It runs on `macos-15`,
+with 28 OK, 0 failed, in 5 min 12 s. The job `ci` (Linux without GUI) is also green.
