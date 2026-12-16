@@ -8,7 +8,8 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-trial, since code changed after the trial on `a419cab07`
+- Next action: /cw-trial on HEAD. Code changed after the trial on `a419cab07` (last code commit `349d1a935`). Start with *Trial setup* below
+- The developer's manual check of the cases that need Siril in front
 - /cw-review pr
 
 ## Out of scope
@@ -180,6 +181,17 @@ Siril's own tests or an empty image made in Siril is used.
 - At most three attempts at fixing the same failure. Then we stop and ask.
 - No time limit per slice.
 - `/cw-trial` runs each test case once.
+
+## Trial setup
+
+- **Build:** `_build-macos` is set up and ignored by git. Run `ninja -C _build-macos`, then T10. Run the tests outside Claude's sandbox, or all 28 fail (`baseline.md`).
+- **Start Siril:** `_build-macos/Siril-dev.app/Contents/MacOS/siril` (bundle id `org.siril.Siril.dev`), with the output to a log outside the repository. Stop an older Siril-dev first, so the trial runs the new build.
+- **What Claude can do with Siril in the background:** read and choose menu items (Window, Settings, About, Quit), list windows and take screenshots. Siril's own buttons, fields and keys do not react there, and Fill and Full Screen are grey on every window.
+- **Window order (T18, T20):** attach `lldb` to the process and read `[NSApp orderedWindows]` with `title` and `level`. Calling `update_all_window_levels(1)` and `(0)` stands in for switching to and from Siril. Dialogs have level 3 when Siril is active and 0 when it is not.
+- **Needs the developer with Siril in front:** real clicks, ⌘ and Fn keys, so T1–T9, T11, T12 and T16–T20. T16 and T17 worked on `2220db62e`, but the window levels changed afterwards, so they run again. T8 also covers popup menus opened from a raised dialog, and opening a file with a dialog open shows whether the file window is hidden behind it.
+- **K11:** for each changed upstream file in `src/` except the meson files, compare `unifdef -UOS_OSX` of `origin/master` and HEAD. They must be identical.
+- **K10:** `macos-build` was lost on `2220db62e` because GitHub had no macOS runner ("not acquired by Runner"). That is the platform, not the code. Run it again with `gh run rerun` if it happens on HEAD.
+- **Known warnings at startup:** `gtk-interface-color-scheme`, `gdk_frame_timings_presented()`, and the missing `pyproject.toml`, which comes from running Siril from the build folder.
 
 ## Review and CI
 
