@@ -1,0 +1,45 @@
+# ClankerFarm: builds Siril with its GUI on macOS and runs the tests (except the `perfs` suite).
+# The upstream `macos` job in `.gitlab-ci.yml` only runs at free-astro, so this job checks the
+# code behind `OS_OSX`. This file is left out of the contribution to Siril.
+name: macos-build
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos-build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      HOMEBREW_NO_ANALYTICS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: submodules
+        run: git submodule update --init --depth 1 subprojects/librtprocess subprojects/yyjson
+      - name: dependencies
+        run: |
+          brew install meson ninja pkgconf cmake libomp \
+            glib gtk4 gtksourceview5 cairo pango gdk-pixbuf \
+            gsl little-cms2 wcslib fftw cfitsio opencv exiv2 libraw libtiff jpeg-turbo \
+            jpeg-xl libpng libheif ffms2 ffmpeg libgit2 criterion
+      - name: meson setup
+        run: |
+          # libomp is keg-only, and <cairo/cairo-svg.h> needs Homebrew's include folder.
+          # libxisf is not in Homebrew.
+          omp=$(brew --prefix libomp)
+          hb=$(brew --prefix)
+          export CFLAGS="-I$omp/include -I$hb/include"
+          export CXXFLAGS="$CFLAGS"
+          export LDFLAGS="-L$omp/lib -L$hb/lib"
+          meson setup _build -Dcriterion=true -DlibXISF=false
+      - name: ninja
+        run: ninja -C _build
+      - name: meson test
+        run: meson test -C _build --no-suite perfs --print-errorlogs

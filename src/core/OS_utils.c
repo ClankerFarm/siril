@@ -1265,6 +1265,41 @@ void siril_watch_system_appearance_changes(void (*callback)(gboolean dark)) {
 #endif /* OS_OSX / _WIN32 / Linux */
 
 #ifdef OS_OSX
+#define SHORTCUT_MODIFIERS (NSEventModifierFlagCommand | NSEventModifierFlagShift | \
+		NSEventModifierFlagControl | NSEventModifierFlagOption)
+
+/* TRUE if the key event is the shortcut of an item in the menu or one of its
+ * submenus. */
+static gboolean is_window_menu_shortcut(NSMenu *menu, NSEvent *event) {
+	const NSEventModifierFlags mods = SHORTCUT_MODIFIERS;
+	NSString *chars = [[event charactersIgnoringModifiers] lowercaseString];
+	for (NSMenuItem *item in [menu itemArray]) {
+		if ([item hasSubmenu] && is_window_menu_shortcut([item submenu], event))
+			return TRUE;
+		NSString *key = [item keyEquivalent];
+		if (![key length] || ![[key lowercaseString] isEqualToString:chars])
+			continue;
+		NSEventModifierFlags want = [item keyEquivalentModifierMask] & mods;
+		if (![key isEqualToString:[key lowercaseString]])
+			want |= NSEventModifierFlagShift;
+		if (want == ([event modifierFlags] & mods))
+			return TRUE;
+	}
+	return FALSE;
+}
+
+/* TRUE for "Move focus to next window": Cmd+< on ISO keyboards and Cmd+` on
+ * ANSI ones.  With Shift, which gives > and ~, it goes to the previous window. */
+static gboolean is_window_cycling_shortcut(NSEvent *event) {
+	NSEventModifierFlags mods = [event modifierFlags] & SHORTCUT_MODIFIERS;
+	NSString *chars = [event charactersIgnoringModifiers];
+	if (mods == NSEventModifierFlagCommand)
+		return [@[@"<", @"`"] containsObject:chars];
+	if (mods == (NSEventModifierFlagCommand | NSEventModifierFlagShift))
+		return [@[@">", @"~"] containsObject:chars];
+	return FALSE;
+}
+
 /* GTK4's GdkMacosView does not override performKeyEquivalent:, unlike GTK3's
  * GdkQuartzView which forwarded Cmd+key events directly to GDK.  As a result,
  * Command+key shortcuts never reach GTK4's shortcut controller.
@@ -1274,7 +1309,13 @@ void siril_watch_system_appearance_changes(void (*callback)(gboolean dark)) {
  * <Meta> on macOS (see set_accel_map) so GDK_META_MASK (Command) matches.
  *
  * Native macOS panels (NSOpenPanel, NSAlert …) are left untouched: their
- * content views do not carry the "Gdk" class-name prefix. */
+ * content views do not carry the "Gdk" class-name prefix.
+ *
+ * macOS's own window shortcuts are left to AppKit: the items of the Window
+ * menu (Cmd+M, see siril_macos_complete_window_menu) and "Move focus to next
+ * window" (Cmd+< on ISO keyboards, Cmd+` on ANSI ones).  From GTK 4.24 the
+ * content view is GtkMacosContentView, so this monitor no longer intercepts
+ * anything and GTK gets Cmd+key on its own. */
 void siril_macos_fix_keyboard_shortcuts(void) {
 	[NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskKeyDown
 	                                      handler:^NSEvent *(NSEvent *event) {
@@ -1288,6 +1329,11 @@ void siril_macos_fix_keyboard_shortcuts(void) {
 		/* Only intercept GTK/GDK windows. */
 		NSString *cls = NSStringFromClass([win.contentView class]);
 		if (![cls hasPrefix:@"Gdk"])
+			return event;
+
+		/* Leave macOS's window shortcuts to AppKit. */
+		if (is_window_cycling_shortcut(event) ||
+				is_window_menu_shortcut([NSApp windowsMenu], event))
 			return event;
 
 		/* Forward as-is: accels are registered with <Meta> on macOS so
@@ -1337,6 +1383,28 @@ void siril_macos_fix_popover_autohide(void) {
 			return nil;
 		return event;
 	}];
+}
+
+/* With no application menubar set, GTK4 creates [NSApp windowsMenu] and AppKit
+ * fills it with Fill, Center, Full Screen, Move & Resize and the list of open
+ * windows, but not with Minimize, Zoom or Bring All to Front, so Cmd+M does
+ * nothing.  Add those three items to the existing menu rather than setting a
+ * menubar, which would replace AppKit's items or give a second Window menu.
+ * The actions go to the key window through the responder chain, so this
+ * covers every Siril window without a per-window hook. */
+void siril_macos_complete_window_menu(void) {
+	NSMenu *menu = [NSApp windowsMenu];
+	if (!menu || [menu indexOfItemWithTarget:nil andAction:@selector(performMiniaturize:)] >= 0)
+		return;
+
+	[menu insertItem:[NSMenuItem separatorItem] atIndex:0];
+	[menu insertItemWithTitle:[NSString stringWithUTF8String:_("Zoom")]
+	                   action:@selector(performZoom:) keyEquivalent:@"" atIndex:0];
+	[menu insertItemWithTitle:[NSString stringWithUTF8String:_("Minimize")]
+	                   action:@selector(performMiniaturize:) keyEquivalent:@"m" atIndex:0];
+	[menu addItem:[NSMenuItem separatorItem]];
+	[menu addItemWithTitle:[NSString stringWithUTF8String:_("Bring All to Front")]
+	                action:@selector(arrangeInFront:) keyEquivalent:@""];
 }
 #endif /* OS_OSX */
 
