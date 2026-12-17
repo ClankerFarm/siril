@@ -8,8 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: a new `/cw-trial` on the last code commit
-- The developer's manual check of the cases that need Siril in front
+- Next action: the developer's manual check of the trial on `4c809a5ec`, then `/cw-slice bug:` for the three faults in `trial.md`
 - /cw-review pr
 
 ## Out of scope
@@ -37,6 +36,7 @@ change is sent to the Siril project as a merge request.
 - 2026-12-16 — Trial on `7d7e18a5f`: the test run 28 of 28 OK and K11 OK. One fault: a minimized dialog comes back from the Dock when Siril loses focus. It came with `349d1a935`. The cases that need Siril in front are not run. See `trial.md`.
 - 2026-12-16 — After the trial: three faults in the window order fixed in `macos_windows.c` (minimized dialogs, modal dialogs and child windows), checked with real clicks. T10: 28 of 28 OK. T16 fails for resizable dialogs. See `trial.md`, *Follow-up*.
 - 2026-12-16 — Dialogs open on top of the main window in full screen, and closed dialogs no longer come back when Siril loses focus (`macos_windows.c`). Checked with real clicks. T10: 28 of 28 OK. See `trial.md`, *Follow-up*.
+- 2026-12-17 — Trial on `4c809a5ec`, with real clicks and a baseline build of `origin/master`: T10 28 of 28 OK, CI green, K11 OK. Three faults: popup menus in the main window open behind a raised dialog, a minimized dialog comes back when Siril hides another minimized one, and a dialog shown on the desktop opens there again when the main window is in full screen (T16). T9 is not met, from Siril's own code. See `trial.md`.
 
 ## Decided
 
