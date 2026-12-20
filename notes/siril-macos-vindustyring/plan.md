@@ -8,7 +8,8 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: the developer's manual check of the trial on `4c809a5ec`, then `/cw-slice bug:` for the three faults in `trial.md`
+- Next action: `/cw-slice bug:` for the three faults in `trial.md` (popup menus behind a raised dialog, a minimized dialog that comes back, T16 for a reused dialog)
+- /cw-trial
 - /cw-review pr
 
 ## Out of scope
@@ -37,9 +38,12 @@ change is sent to the Siril project as a merge request.
 - 2026-12-16 — After the trial: three faults in the window order fixed in `macos_windows.c` (minimized dialogs, modal dialogs and child windows), checked with real clicks. T10: 28 of 28 OK. T16 fails for resizable dialogs. See `trial.md`, *Follow-up*.
 - 2026-12-16 — Dialogs open on top of the main window in full screen, and closed dialogs no longer come back when Siril loses focus (`macos_windows.c`). Checked with real clicks. T10: 28 of 28 OK. See `trial.md`, *Follow-up*.
 - 2026-12-17 — Trial on `4c809a5ec`, with real clicks and a baseline build of `origin/master`: T10 28 of 28 OK, CI green, K11 OK. Three faults: popup menus in the main window open behind a raised dialog, a minimized dialog comes back when Siril hides another minimized one, and a dialog shown on the desktop opens there again when the main window is in full screen (T16). T9 is not met, from Siril's own code. See `trial.md`.
+- 2026-12-20 — Manual check of the trial on `4c809a5ec`: the developer saw all three faults (popup menus behind a raised dialog, a minimized dialog that comes back from the Dock, T16 for a reused dialog). T5 (⌘< around three windows) and the Fn keys pass.
 
 ## Decided
 
+- 2026-12-20 — T9 is dropped from this branch. ⌘F and macOS full screen not knowing of each other is Siril's own code (`siril_actions.c:186-211`) (the developer, after the manual check).
+- 2026-12-20 — The Python editor may be the active window with a raised dialog in front of it, and dialogs that are open on the desktop may stay there when the main window goes to full screen (the developer, after the manual check).
 - 2026-12-16 — Fn+Ctrl+↑ and ↓ do not have to work on Curves (the developer, after the manual check).
 - 2026-12-16 — The Python editor may be in front of the dialogs while another app is active (the developer).
 - 2026-12-17 — Dialogs stay in front of the main window when the user clicks in the image (the developer, T18). They keep their own minimize, Fill and Fn+Ctrl, so they are raised by window level and are not child windows again. The Python editor and plot windows are separate windows and are not raised.
