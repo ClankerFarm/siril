@@ -4,8 +4,9 @@
 trial on `3d78c7b72` (git history of this file). No new build of `origin/master` was made.
 
 **Result: both faults from the last trial are fixed, and no new faults in this branch were found.**
-`macos-build` is still unsettled: GitHub had no macOS runner. ⌘< and the Fn keys were not run, since they
-cannot be sent this way. Every other case passes.
+`macos-build` got no runner on this commit, but is green on `572c09f1b`, where only notes differ. ⌘< and the
+Fn keys were not run in the trial, since they cannot be sent this way. The developer passed them in the manual
+check. Every other case passes.
 
 Test data: one made-up FITS image, 900 × 600 pixels with 150 random stars, a made-up line in the script
 editor, and a TextEdit window with a made-up word. Output and logs are outside the repository.
@@ -22,7 +23,7 @@ width (see *For later*). `lldb` was used only to open `nina_light_curve`, which 
 | Case | Previous trial (`3d78c7b72`) | Now (`f6f59e458`) | How |
 |---|---|---|---|
 | T10/T13 test run | 28 OK, 0 failed | **28 OK, 0 failed** | local build, outside the sandbox |
-| T14/K10 `macos-build` | unsettled | **unsettled**: "not acquired by Runner", no step ran. The same on `ff19ea236` | GitHub Actions |
+| T14/K10 `macos-build` | unsettled | **green on `572c09f1b`** (28 OK, 0 failed), where only notes differ. On `f6f59e458` and `ff19ea236`: "not acquired by Runner", no step ran | GitHub Actions |
 | `ci` (Linux without GUI) | green | **green** | GitHub Actions |
 | T15/K11 `#ifdef OS_OSX` | OK, agreed exceptions | **OK, same exceptions**: the six changed upstream C files are identical after `unifdef -UOS_OSX` | `unifdef` |
 | T1 main window: K1, K2, K3, Fill, Center, Left, Return, ⌘M, full screen (menu) | yes | **yes** | real clicks |
@@ -64,11 +65,17 @@ screen, and the inspector's panels following the image.
 | Every window minimized | only the main window comes back, with the question on top |
 | Another question ("Precision loss", 32 to 16 bits), editor minimized | on the main window, the editor stays in the Dock |
 
+## Manual check, 2026-12-22
+
+The developer ran these on the same build, and all work: T5 (⌘< around three windows), the Fn keys (Fn+Ctrl+F,
+C, arrow and R, and Fn+F), ⌘Q in full screen with Statistics active, and ⌘Q with the script editor minimized.
+The developer accepted the three points to judge below as they are.
+
 ## What the trial found
 
 No new faults in this branch.
 
-**For a person to judge** (same as in the last trial)
+**For a person to judge** (same as in the last trial; accepted by the developer 2026-12-22)
 
 - In full screen, ⌥S when Statistics is already open on the desktop: macOS switches to the desktop, TextEdit
   becomes the active app, and Statistics is behind it. It was decided 2026-12-20 that open dialogs may stay on

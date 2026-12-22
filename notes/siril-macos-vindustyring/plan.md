@@ -8,9 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: the manual check of the trial on `f6f59e458` (the developer), T5, the Fn keys and the points to judge in `trial.md` included
-- `macos-build` green (K10): the runs on `3d78c7b72`, `ff19ea236` and `f6f59e458` got no runner
-- /cw-review pr
+- Next action: /cw-review pr
 
 ## Out of scope
 
@@ -50,9 +48,12 @@ change is sent to the Siril project as a merge request.
   2. Minimized windows: `siril_get_active_window` skips them on macOS, and the callers then use the main window. Checked: the script editor stays in the Dock through ⌘Q and Cancel, also with unsaved text. With every window minimized, ⌘Q brings back only the main window, with the question on top.
   Not run, for the trial: `nina_light_curve`, the other questions that use the active window as parent, ⌘Q in full screen with a dialog left open on the desktop, and ⌘Q after a dialog is closed. There is no automatic test, as decided for the macOS code.
 - 2026-12-22 — Trial on `f6f59e458`, with real clicks: both ⌘Q faults are fixed, also in the cases the bug slice left open, and no new faults in this branch were found. T10 28 of 28 OK, `ci` green, K11 OK, `macos-build` lost to a missing runner. T5 and the Fn keys were not run. See `trial.md`.
+- 2026-12-22 — Manual check of the trial on `f6f59e458`: the developer reports that T5 (⌘< around three windows), the Fn keys, ⌘Q in full screen with Statistics active, and ⌘Q with the script editor minimized all work. The three points to judge are accepted, see the decision below.
+- 2026-12-22 — K10: `macos-build` is green on `572c09f1b` (28 OK, 0 failed), which has the same code as `f6f59e458`; only notes differ.
 
 ## Decided
 
+- 2026-12-22 — The three points to judge in `trial.md` are accepted as they are: ⌥S in full screen switches to the desktop when Statistics is open there, Statistics and Curves are behind the main window while the quit dialog is open and another app is active, and Cancel on ⌘Q in full screen shows an editor with unsaved text in its own full-screen window (the developer, after the manual check).
 - 2026-12-20 — T9 is dropped from this branch. ⌘F and macOS full screen not knowing of each other is Siril's own code (`siril_actions.c:186-211`) (the developer, after the manual check).
 - 2026-12-20 — The Python editor may be the active window with a raised dialog in front of it, and dialogs that are open on the desktop may stay there when the main window goes to full screen (the developer, after the manual check).
 - 2026-12-16 — Fn+Ctrl+↑ and ↓ do not have to work on Curves (the developer, after the manual check).
