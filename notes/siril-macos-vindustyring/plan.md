@@ -8,7 +8,10 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: `/cw-trial`, since code changed after the trial on `4c809a5ec`
+- Next action: the manual check of the trial on `3d78c7b72` (the developer), T5 and the Fn keys included
+- `/cw-slice bug:` for the two faults in `trial.md` (the quit dialog in full screen when a dialog is active, ⌘Q brings minimized windows back)
+- `macos-build` green (K10): the run on `3d78c7b72` got no runner
+- /cw-trial
 - /cw-review pr
 
 ## Out of scope
@@ -43,6 +46,7 @@ change is sent to the Siril project as a merge request.
   2. The minimized dialog: hiding another dialog was not the cause. Each redraw of the image ran `redraw_aberration_inspector`, which opened the dialog again (`ccd-inspector.c`). On macOS a redraw now only updates its panels. Checked with real clicks: it stays in the Dock when Curves opens, and the menu still brings it back.
   3. T16: a dialog that is hidden when the main window is in full screen now moves to the active Space when it is shown, and only then. Checked on the final code with a script that calls Siril and AppKit: Statistics and Preferences shown on the desktop before, both opened again in full screen, one open on the desktop that stays there, one minimized that is restored, and a switch to TextEdit and back with Statistics and the quit dialog open. Real clicks were used on the version before the last fix (see *Review*): reused Statistics, and Preferences, ⌘O and the quit dialog opened for the first time. They run again in the trial.
   Deviation: `ccd-inspector.c` is one more changed upstream file, all behind `#ifdef OS_OSX`. There is no automatic test, as decided for the macOS code.
+- 2026-12-22 — Trial on `3d78c7b72`, with real clicks: the three faults from the last trial are fixed. T10 28 of 28 OK, `ci` green, K11 OK, `macos-build` lost to a missing runner. Two new faults: in full screen the quit dialog fills the screen when a dialog is active (T16), and ⌘Q brings some minimized windows back from the Dock. See `trial.md`.
 
 ## Decided
 
