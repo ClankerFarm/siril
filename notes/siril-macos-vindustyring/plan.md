@@ -8,7 +8,8 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-review pr
+- Next action: /cw-trial. The code changed after the trial on `f6f59e458` (file panels, T23).
+- Then: /cw-review pr
 
 ## Out of scope
 
@@ -50,6 +51,7 @@ change is sent to the Siril project as a merge request.
 - 2026-12-22 — Trial on `f6f59e458`, with real clicks: both ⌘Q faults are fixed, also in the cases the bug slice left open, and no new faults in this branch were found. T10 28 of 28 OK, `ci` green, K11 OK, `macos-build` lost to a missing runner. T5 and the Fn keys were not run. See `trial.md`.
 - 2026-12-22 — Manual check of the trial on `f6f59e458`: the developer reports that T5 (⌘< around three windows), the Fn keys, ⌘Q in full screen with Statistics active, and ⌘Q with the script editor minimized all work. The three points to judge are accepted, see the decision below.
 - 2026-12-22 — K10: `macos-build` is green on `572c09f1b` (28 OK, 0 failed), which has the same code as `f6f59e458`; only notes differ.
+- 2026-12-22 — Bug slice from the whole-change review: the native file panel opened behind a raised dialog. Class: platform. `update_sheet_level` in `macos_windows.c` raises the panel while Siril is active and puts it back just above its parent when it is not. T10: 28 of 28 OK. Measured in a small AppKit test app, not yet in Siril: T23 goes to the trial.
 
 ## Decided
 
@@ -140,6 +142,9 @@ Siril's own tests or an empty image made in Siril is used.
 - **T21:** Minimize a dialog with ⌘M and switch to another app. Expected: it stays in the Dock. Open and close Settings first. Expected: it stays closed.
 - **T22:** With Statistics open and the main window in front, press ⌘Q, and then ⌘O. Expected: the quit dialog and the file window open in front of Statistics.
 
+**Added by the whole-change review, 2026-12-22**
+- **T23:** With Statistics open over the middle of the main window, choose Open and Save As in the script editor (the native file panel, not Siril's file window). Expected: the panel opens in front of Statistics. Switch to another app and back with the panel open. Expected: it does not cover the other app, and it is in front of Statistics again afterwards. The same with the main window in full screen, and with a folder button in Preferences.
+
 **Security:** not applicable. The change reads no input, uses no secrets, does not go on the network and asks for no new permissions.
 
 **The result read back**
@@ -197,7 +202,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **Test cases:** K1 and K2 in T1–T4, and T6. K4 in Statistics (T2).
 - **Diff:** about 30–60 lines, more if the child windows are freed.
 
-`/cw-trial` runs all T cases, T13 to T22 included.
+`/cw-trial` runs all T cases, T13 to T23 included.
 
 ## Run limits
 
@@ -212,7 +217,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **What Claude can do with Siril in the background:** read and choose menu items (Window, Settings, About, Quit), list windows and take screenshots. Siril's own buttons, fields and keys do not react there, and Fill and Full Screen are grey on every window.
 - **Window order (T18, T20):** attach `lldb` to the process and read `[NSApp orderedWindows]` with `title` and `level`. Calling `update_all_window_levels(1)` and `(0)` stands in for switching to and from Siril. Dialogs have level 3 when Siril is active and 0 when it is not.
 - **Opening windows from `lldb`:** start Siril with a made-up FITS file as its argument, and stop it with a timed interrupt so it waits in the main loop. Open dialogs through Siril's own actions with `g_action_group_activate_action` on `control_window` (`statistics`, `curves-processing`, `ccd-inspector`, `script-pythonpad`). `nina_light_curve` is turned off without a plate-solved sequence, so open it with `siril_open_dialog`. Minimize with `performMiniaturize:`. After `update_all_window_levels(1)`, call `(0)` again before anything else: Siril is not really active, so the next refresh lowers the dialogs without placing them.
-- **Needs the developer with Siril in front:** real clicks, ⌘ and Fn keys, so T1–T9, T11, T12 and T16–T20. T16 and T17 worked on `2220db62e`, but the window levels changed afterwards, so they run again. T8 also covers popup menus opened from a raised dialog, and opening a file with a dialog open shows whether the file window is hidden behind it.
+- **Needs the developer with Siril in front:** real clicks, ⌘ and Fn keys, so T1–T9, T11, T12, T16–T20 and T23. T16 and T17 worked on `2220db62e`, but the window levels changed afterwards, so they run again. T8 also covers popup menus opened from a raised dialog, and opening a file with a dialog open shows whether the file window is hidden behind it.
 - **K11:** for each changed upstream file in `src/` except the meson files, compare `unifdef -UOS_OSX` of `origin/master` and HEAD. They must be identical.
 - **K10:** `macos-build` was lost on `2220db62e` because GitHub had no macOS runner ("not acquired by Runner"). That is the platform, not the code. Run it again with `gh run rerun` if it happens on HEAD.
 - **Known warnings at startup:** `gtk-interface-color-scheme`, `gdk_frame_timings_presented()`, and the missing `pyproject.toml`, which comes from running Siril from the build folder.
@@ -220,7 +225,7 @@ Siril's own tests or an empty image made in Siril is used.
 ## Review and CI
 
 - No automated review runs on the pull request: `@claude review` got only a reaction, and the repository has no Claude workflow. Each review round is a new `cw-reviewer` on the whole diff.
-- `ci` (Linux without GUI) and `macos-build` (macOS with GUI) run on every push to the pull request. Neither opens a window, so T1–T9, T11, T12 and T16–T20 are checked by hand on a Mac.
+- `ci` (Linux without GUI) and `macos-build` (macOS with GUI) run on every push to the pull request. Neither opens a window, so T1–T9, T11, T12, T16–T20 and T23 are checked by hand on a Mac.
 
 ## Open questions
 
@@ -313,3 +318,9 @@ Second review, 2026-12-22. No blockers. The fix below came after it, so `/cw-rev
 - **A minimized window was still used when no other window was active.** Fixed: `siril_get_active_window` skips minimized windows, and the callers use the main window. The real clicks were run again after this change.
 - **The new comment was not true for `save_dialog.c:275-277`,** which takes the main window first. Fixed: only the comment changed after the runs.
 - **A question opened from a dialog on the desktop while the main window is in full screen** takes a new path, and the code does not show which Space it opens in. Not run, goes to the trial.
+
+### Whole-change review, 2026-12-22, `origin/master...1d107725c`
+
+`cw-reviewer` on the whole diff. No blockers or majors, one minor. The bug review was not run again: no numbered slice came after it.
+
+- **No case covers the native file panel next to a raised dialog.** Confirmed as a fault. GTK 4.24.2 opens the panel as a sheet on its parent (`gtkfilechoosernativequartz.c:398-400`), and `python_gui.c:2871` and `:2922` use the main window as the parent. In a small AppKit test app the sheet got level 0 and was behind a window at level 3. Fixed: `update_sheet_level` in `macos_windows.c`. In the test app the same calls put the sheet in front while the app is active, and under the other app's window but above its parent when it is not. New case T23.

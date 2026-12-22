@@ -98,11 +98,27 @@ static void update_window_level(GtkWindow *window, gboolean active) {
 		[nswindow setLevel:level];
 }
 
+/* The native file panel is a sheet on its parent, not a GtkWindow, and AppKit
+ * gives it the level of the parent.  On the main window it would then open
+ * behind the raised dialogs.  setLevel: puts it first in its level, so place it
+ * just above its parent when Siril is no longer active, or it would cover the
+ * application the user went to. */
+static void update_sheet_level(NSWindow *parent, gboolean active) {
+	NSWindow *sheet = [parent attachedSheet];
+	NSWindowLevel level = active ? NSModalPanelWindowLevel : NSNormalWindowLevel;
+	if (!sheet || [sheet level] == level)
+		return;
+	[sheet setLevel:level];
+	if (!active && [sheet isVisible] && [parent isVisible])
+		[sheet orderWindow:NSWindowAbove relativeTo:[parent windowNumber]];
+}
+
 static void refresh_window_levels(gboolean active) {
 	GListModel *toplevels = gtk_window_get_toplevels();
 	for (guint i = 0; i < g_list_model_get_n_items(toplevels); i++) {
 		GtkWindow *window = g_list_model_get_item(toplevels, i);
 		update_window_level(window, active);
+		update_sheet_level(get_nswindow(window), active);
 		g_object_unref(window);
 	}
 }
@@ -138,7 +154,7 @@ static void update_all_window_levels(gboolean active) {
 			g_object_unref(window);
 		}
 	}
-	/* Windows that are not on screen, such as minimized ones. */
+	/* File panels, and windows that are not on screen, such as minimized ones. */
 	refresh_window_levels(active);
 }
 
@@ -339,6 +355,10 @@ void siril_macos_setup_all_windows(GtkWindow *control_window) {
 	/* GTK detaches a child window while it is minimized, which resets its level,
 	 * and attaches it again when it comes back. */
 	[center addObserverForName:NSWindowDidDeminiaturizeNotification object:nil queue:nil
+	                usingBlock:^(NSNotification *note) { (void) note; g_idle_add_once(refresh_window_levels_idle, NULL); }];
+
+	/* The sheet is not attached yet when this is sent. */
+	[center addObserverForName:NSWindowWillBeginSheetNotification object:nil queue:nil
 	                usingBlock:^(NSNotification *note) { (void) note; g_idle_add_once(refresh_window_levels_idle, NULL); }];
 
 	[center addObserverForName:NSWindowDidChangeOcclusionStateNotification object:nil queue:nil
