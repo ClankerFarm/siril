@@ -147,12 +147,16 @@ static void update_all_window_levels(gboolean active) {
 				update_window_level(window, active);
 				/* When lowering, place the window just above the main window, or
 				 * it may end up behind it or over the application the user went
-				 * to.  A child window follows its parent.  Minimized and closed
-				 * windows are also in orderedWindows, and ordering them would show
-				 * them again. */
-				if (!active && ![nswindow parentWindow] && [nswindow isVisible] &&
-						[main_nswindow isVisible])
-					[nswindow orderWindow:NSWindowAbove relativeTo:[main_nswindow windowNumber]];
+				 * to.  When the main window is minimized there is nothing to place
+				 * it above, so put it last.  A child window follows its parent.
+				 * Minimized and closed windows are also in orderedWindows, and
+				 * ordering them would show them again. */
+				if (!active && ![nswindow parentWindow] && [nswindow isVisible]) {
+					if ([main_nswindow isVisible])
+						[nswindow orderWindow:NSWindowAbove relativeTo:[main_nswindow windowNumber]];
+					else
+						[nswindow orderBack:nil];
+				}
 			}
 			g_object_unref(window);
 		}
