@@ -8,8 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-trial. The code changed after the trial on `f6f59e458` (file panels, T23).
-- Then: /cw-review pr
+- Next action: /cw-review pr
 
 ## Out of scope
 
@@ -52,6 +51,7 @@ change is sent to the Siril project as a merge request.
 - 2026-12-22 — Manual check of the trial on `f6f59e458`: the developer reports that T5 (⌘< around three windows), the Fn keys, ⌘Q in full screen with Statistics active, and ⌘Q with the script editor minimized all work. The three points to judge are accepted, see the decision below.
 - 2026-12-22 — K10: `macos-build` is green on `572c09f1b` (28 OK, 0 failed), which has the same code as `f6f59e458`; only notes differ.
 - 2026-12-22 — Bug slice from the whole-change review: the native file panel opened behind a raised dialog. Class: platform. `update_sheet_level` in `macos_windows.c` raises the panel while Siril is active and puts it back just above its parent when it is not. T10: 28 of 28 OK. Measured in a small AppKit test app, not yet in Siril: T23 goes to the trial.
+- 2026-12-22 — Trial on `37e450230` and `190b54b70`, with real clicks: on `1d107725c` Statistics covered the file panel, and now the panel is in front (T23). The first fix hid the question about replacing a file behind the panel; fixed in `190b54b70`, class platform (`update_sheet_levels`). T10: 28 of 28 OK. The cases the change cannot reach were not repeated. See `trial.md`.
 
 ## Decided
 
@@ -143,7 +143,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **T22:** With Statistics open and the main window in front, press ⌘Q, and then ⌘O. Expected: the quit dialog and the file window open in front of Statistics.
 
 **Added by the whole-change review, 2026-12-22**
-- **T23:** With Statistics open over the middle of the main window, choose Open and Save As in the script editor (the native file panel, not Siril's file window). Expected: the panel opens in front of Statistics. Switch to another app and back with the panel open. Expected: it does not cover the other app, and it is in front of Statistics again afterwards. The same with the main window in full screen, and with a folder button in Preferences.
+- **T23:** With Statistics open over the middle of the main window, choose Open and Save As in the script editor (the native file panel, not Siril's file window). Expected: the panel opens in front of Statistics. Switch to another app and back with the panel open. Expected: it does not cover the other app, and it is in front of Statistics again afterwards. Save As with a name that exists. Expected: the question about replacing the file is in front of the panel. The same with the main window in full screen, and with a folder button in Preferences.
 
 **Security:** not applicable. The change reads no input, uses no secrets, does not go on the network and asks for no new permissions.
 
@@ -323,4 +323,4 @@ Second review, 2026-12-22. No blockers. The fix below came after it, so `/cw-rev
 
 `cw-reviewer` on the whole diff. No blockers or majors, one minor. The bug review was not run again: no numbered slice came after it.
 
-- **No case covers the native file panel next to a raised dialog.** Confirmed as a fault. GTK 4.24.2 opens the panel as a sheet on its parent (`gtkfilechoosernativequartz.c:398-400`), and `python_gui.c:2871` and `:2922` use the main window as the parent. In a small AppKit test app the sheet got level 0 and was behind a window at level 3. Fixed: `update_sheet_level` in `macos_windows.c`. In the test app the same calls put the sheet in front while the app is active, and under the other app's window but above its parent when it is not. New case T23.
+- **No case covers the native file panel next to a raised dialog.** Confirmed as a fault. GTK 4.24.2 opens the panel as a sheet on its parent (`gtkfilechoosernativequartz.c:398-400`), and `python_gui.c:2871` and `:2922` use the main window as the parent. In a small AppKit test app the sheet got level 0 and was behind a window at level 3. Fixed: `update_sheet_level` in `macos_windows.c`, renamed `update_sheet_levels` when the trial found that a question from the panel needs the same. In the test app the same calls put the sheet in front while the app is active, and under the other app's window but above its parent when it is not. New case T23.
