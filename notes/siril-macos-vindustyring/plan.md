@@ -8,8 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: `/cw-slice bug:` for the three faults in `trial.md` (popup menus behind a raised dialog, a minimized dialog that comes back, T16 for a reused dialog)
-- /cw-trial
+- Next action: `/cw-trial`, since code changed after the trial on `4c809a5ec`
 - /cw-review pr
 
 ## Out of scope
@@ -39,6 +38,11 @@ change is sent to the Siril project as a merge request.
 - 2026-12-16 — Dialogs open on top of the main window in full screen, and closed dialogs no longer come back when Siril loses focus (`macos_windows.c`). Checked with real clicks. T10: 28 of 28 OK. See `trial.md`, *Follow-up*.
 - 2026-12-17 — Trial on `4c809a5ec`, with real clicks and a baseline build of `origin/master`: T10 28 of 28 OK, CI green, K11 OK. Three faults: popup menus in the main window open behind a raised dialog, a minimized dialog comes back when Siril hides another minimized one, and a dialog shown on the desktop opens there again when the main window is in full screen (T16). T9 is not met, from Siril's own code. See `trial.md`.
 - 2026-12-20 — Manual check of the trial on `4c809a5ec`: the developer saw all three faults (popup menus behind a raised dialog, a minimized dialog that comes back from the Dock, T16 for a reused dialog). T5 (⌘< around three windows) and the Fn keys pass.
+- 2026-12-22 — Bug slice for the three faults in `trial.md`. Class: platform for 1 and 3, logic for 2. Each was reproduced on the old build and run again on the new one. T10: 28 of 28 OK.
+  1. Popup menus: AppKit gave the menu the level of the main window (0) when GTK attached it. `add_child_window` now restores the popup level (101). Checked with real clicks with Curves open.
+  2. The minimized dialog: hiding another dialog was not the cause. Each redraw of the image ran `redraw_aberration_inspector`, which opened the dialog again (`ccd-inspector.c`). On macOS a redraw now only updates its panels. Checked with real clicks: it stays in the Dock when Curves opens, and the menu still brings it back.
+  3. T16: a dialog that is hidden when the main window is in full screen now moves to the active Space when it is shown, and only then. Checked on the final code with a script that calls Siril and AppKit: Statistics and Preferences shown on the desktop before, both opened again in full screen, one open on the desktop that stays there, one minimized that is restored, and a switch to TextEdit and back with Statistics and the quit dialog open. Real clicks were used on the version before the last fix (see *Review*): reused Statistics, and Preferences, ⌘O and the quit dialog opened for the first time. They run again in the trial.
+  Deviation: `ccd-inspector.c` is one more changed upstream file, all behind `#ifdef OS_OSX`. There is no automatic test, as decided for the macOS code.
 
 ## Decided
 
@@ -277,3 +281,19 @@ Bug review: high at a420becf1, 8 findings
 - **The Python editor and plot windows still open as their own full-screen windows.** Intended: they are separate windows (decided 2026-12-17). Not tested.
 - **A dialog that is itself in full screen and opens another dialog that is not its child is not covered.** Not fixed: the code only looks at the main window. Rare, and stands under *For later* in `trial.md`.
 - **The override of `addChildWindow:ordered:` could fail without a message in another GTK version.** Fixed: it gives a warning. It is only tested with GTK 4.24.2.
+
+### Slice review of the three faults, 2026-12-22
+
+`cw-reviewer` on the uncommitted diff. One blocker and one major, both cases that were not shown.
+
+- **A dialog that is open when the main window enters full screen, then closed and opened again.** Run with a script, for Statistics and Preferences: both open on top of the full-screen window, and the Space does not change.
+- **The popup level was checked for one menu only.** Run with real clicks with Curves open: the dropdown in Curves opens on top of it, that dropdown and the Tools menu close on a click outside, no window disappears, and a tooltip in the main window shows.
+- **A redraw no longer sets `dialog_is_opened` again on macOS.** Not changed: the flag is still set when the inspector is opened. Before, closing any other dialog also cleared it while the inspector was open, until the next redraw of the image.
+- **The open inspector should still follow the image.** Run with real clicks: with AutoStretch chosen, all nine panels change with the image.
+
+Second review, 2026-12-22. No blockers. The fix below came after it, so `/cw-review` reads it for the first time.
+
+- **An open dialog could follow the user to another Space.** Confirmed by a run: after a switch to TextEdit and back, Statistics was on the desktop and the main window in full screen. Fixed: `MoveToActiveSpace` is set only while the dialog is hidden (`on_shown` and `on_window_unmap` in `macos_windows.c`).
+- **Minimized dialogs count as hidden.** Intended, and run: a dialog minimized on the desktop is restored on top of the full-screen window.
+- **`dialog_is_opened`:** answered above.
+- **The note on fault 3 did not say which dialogs were reused.** Fixed.

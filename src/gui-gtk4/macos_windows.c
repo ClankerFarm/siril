@@ -146,26 +146,50 @@ static gboolean is_full_screen(NSWindow *nswindow) {
 	return nswindow && ([nswindow styleMask] & NSWindowStyleMaskFullScreen);
 }
 
+#define FULL_SCREEN_BEHAVIORS (NSWindowCollectionBehaviorFullScreenPrimary | \
+		NSWindowCollectionBehaviorFullScreenAuxiliary | NSWindowCollectionBehaviorFullScreenNone | \
+		NSWindowCollectionBehaviorMoveToActiveSpace)
+
 /* While the active window is in full screen, macOS opens every window marked
  * FullScreenPrimary as a full-screen window of its own.  Mark a dialog as
- * auxiliary instead, so that it opens on top of the main window. */
+ * auxiliary instead, so that it opens on top of the main window.  A dialog that
+ * was shown before goes back to the Space it was last on, so a hidden one also
+ * moves to the active Space when it is shown.  An open one must not, or it would
+ * leave the main window when the user switches application, see on_shown(). */
 static void use_main_full_screen_space(NSWindow *nswindow) {
-	NSWindowCollectionBehavior behavior = [nswindow collectionBehavior];
-	if (!(behavior & NSWindowCollectionBehaviorFullScreenPrimary) || is_full_screen(nswindow))
+	if (is_full_screen(nswindow))
 		return;
-	behavior &= ~NSWindowCollectionBehaviorFullScreenPrimary;
-	[nswindow setCollectionBehavior:behavior | NSWindowCollectionBehaviorFullScreenAuxiliary];
+	NSWindowCollectionBehavior behavior = [nswindow collectionBehavior] & ~FULL_SCREEN_BEHAVIORS;
+	behavior |= NSWindowCollectionBehaviorFullScreenAuxiliary;
+	if (![nswindow isVisible])
+		behavior |= NSWindowCollectionBehaviorMoveToActiveSpace;
+	[nswindow setCollectionBehavior:behavior];
+}
+
+/* GTK can show a window after "map", so wait for AppKit to report it. */
+static void on_shown(NSWindow *nswindow) {
+	NSWindowCollectionBehavior behavior = [nswindow collectionBehavior];
+	if ([nswindow isKindOfClass:NSClassFromString(@"GdkMacosWindow")] && [nswindow isVisible] &&
+			(behavior & NSWindowCollectionBehaviorMoveToActiveSpace))
+		[nswindow setCollectionBehavior:behavior & ~NSWindowCollectionBehaviorMoveToActiveSpace];
 }
 
 /* GTK attaches a child window to its parent, which shows it, before "realize"
  * reaches on_window_realize().  Override this method in GTK's window class to
  * change the child before AppKit shows it. */
 static void add_child_window(id self, SEL cmd, NSWindow *child, NSWindowOrderingMode place) {
-	if (is_full_screen(self))
+	if (is_full_screen(self) && ([child collectionBehavior] & NSWindowCollectionBehaviorFullScreenPrimary))
 		use_main_full_screen_space(child);
+	NSWindowLevel level = [child level];
 	struct objc_super super = { self, class_getSuperclass(NSClassFromString(@"GdkMacosWindow")) };
 	((void (*)(struct objc_super *, SEL, NSWindow *, NSWindowOrderingMode)) objc_msgSendSuper)(&super,
 			cmd, child, place);
+	/* GTK makes popup menus and tooltips at NSPopUpMenuWindowLevel and then
+	 * attaches them to their parent, and AppKit gives a child window the level
+	 * of its parent.  A popup of the main window would then open behind the
+	 * raised dialogs. */
+	if (level == NSPopUpMenuWindowLevel && [child level] != level)
+		[child setLevel:level];
 }
 
 static void override_add_child_window(void) {
@@ -181,10 +205,7 @@ static void apply_full_screen_policy(GtkWindow *window) {
 	if (!nswindow || is_full_screen(nswindow))
 		return;
 
-	NSWindowCollectionBehavior behavior = [nswindow collectionBehavior];
-	behavior &= ~(NSWindowCollectionBehaviorFullScreenPrimary |
-			NSWindowCollectionBehaviorFullScreenAuxiliary |
-			NSWindowCollectionBehaviorFullScreenNone);
+	NSWindowCollectionBehavior behavior = [nswindow collectionBehavior] & ~FULL_SCREEN_BEHAVIORS;
 	behavior |= gtk_window_get_resizable(window) ? NSWindowCollectionBehaviorFullScreenPrimary :
 			NSWindowCollectionBehaviorFullScreenNone;
 	[nswindow setCollectionBehavior:behavior];
@@ -193,11 +214,12 @@ static void apply_full_screen_policy(GtkWindow *window) {
 		use_main_full_screen_space(nswindow);
 }
 
-static void refresh_full_screen_policy(void) {
+static void refresh_full_screen_policy(gboolean hidden_only) {
 	GListModel *toplevels = gtk_window_get_toplevels();
 	for (guint i = 0; i < g_list_model_get_n_items(toplevels); i++) {
 		GtkWindow *window = g_list_model_get_item(toplevels, i);
-		apply_full_screen_policy(window);
+		if (!hidden_only || ![get_nswindow(window) isVisible])
+			apply_full_screen_policy(window);
 		g_object_unref(window);
 	}
 }
@@ -250,6 +272,11 @@ static void on_window_map(GtkWidget *widget, gpointer user_data) {
 	update_window_level(GTK_WINDOW(widget), [NSApp isActive]);
 }
 
+static void on_window_unmap(GtkWidget *widget, gpointer user_data) {
+	(void) user_data;
+	apply_full_screen_policy(GTK_WINDOW(widget));
+}
+
 static void on_window_titlebar(GObject *object, GParamSpec *pspec, gpointer user_data) {
 	(void) pspec; (void) user_data;
 	use_native_controls(GTK_WINDOW(object));
@@ -268,6 +295,7 @@ static void setup_window(GtkWindow *window) {
 	g_signal_connect(window, "notify::transient-for", G_CALLBACK(on_window_policy_changed), NULL);
 	g_signal_connect(window, "realize", G_CALLBACK(on_window_realize), NULL);
 	g_signal_connect(window, "map", G_CALLBACK(on_window_map), NULL);
+	g_signal_connect(window, "unmap", G_CALLBACK(on_window_unmap), NULL);
 	if (gtk_widget_get_realized(GTK_WIDGET(window)))
 		apply_window_policy(window);
 }
@@ -306,9 +334,16 @@ void siril_macos_setup_all_windows(GtkWindow *control_window) {
 	[center addObserverForName:NSWindowDidDeminiaturizeNotification object:nil queue:nil
 	                usingBlock:^(NSNotification *note) { (void) note; g_idle_add_once(refresh_window_levels_idle, NULL); }];
 
-	/* Dialogs can use full screen themselves again when the main window leaves it. */
+	[center addObserverForName:NSWindowDidChangeOcclusionStateNotification object:nil queue:nil
+	                usingBlock:^(NSNotification *note) { on_shown([note object]); }];
+
+	/* A dialog that is hidden when the main window enters full screen should open
+	 * on top of it later.  One that is open stays where it is.  Dialogs can use
+	 * full screen themselves again when the main window leaves it. */
+	[center addObserverForName:NSWindowDidEnterFullScreenNotification object:nil queue:nil
+	                usingBlock:^(NSNotification *note) { (void) note; refresh_full_screen_policy(TRUE); }];
 	[center addObserverForName:NSWindowDidExitFullScreenNotification object:nil queue:nil
-	                usingBlock:^(NSNotification *note) { (void) note; refresh_full_screen_policy(); }];
+	                usingBlock:^(NSNotification *note) { (void) note; refresh_full_screen_policy(FALSE); }];
 
 	GListModel *toplevels = gtk_window_get_toplevels();
 	on_toplevels_changed(toplevels, 0, 0, g_list_model_get_n_items(toplevels), NULL);

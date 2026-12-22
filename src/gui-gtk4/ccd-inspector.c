@@ -50,6 +50,9 @@ static char *edge_w[] = {
 
 static GtkWidget *edge_panels[9] = { NULL };
 static GtkWidget *edge_dialog_widget = NULL;
+#ifdef OS_OSX
+static gboolean redrawing = FALSE;
+#endif
 
 /* GTK4 draw_func for each of the 9 inspector panels.  Each panel owns a
  * surface holding exactly the region it shows (set in set_edge_square), so
@@ -85,6 +88,11 @@ static void ccd_inspector_init_statics(void) {
 static void set_edge_square(gchar **panel) {
 	int cvport = gfit->naxes[2] > 1 ? RGB_VPORT : RED_VPORT;
 
+#ifdef OS_OSX
+	/* The dialog can be minimized on its own on macOS.  Opening it on every
+	 * redraw of the image would bring it back from the Dock. */
+	if (!redrawing)
+#endif
 	siril_open_dialog("edge_dialog");
 
 	const int rx = (int) gfit->rx;
@@ -146,5 +154,11 @@ void compute_aberration_inspector(void) {
 void redraw_aberration_inspector(void) {
 	ccd_inspector_init_statics();
 	if (!gtk_widget_is_visible(edge_dialog_widget)) return;
+#ifdef OS_OSX
+	redrawing = TRUE;
+#endif
 	compute_aberration_inspector();
+#ifdef OS_OSX
+	redrawing = FALSE;
+#endif
 }
