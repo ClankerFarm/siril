@@ -8,9 +8,8 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-trial, on the commit with the two ⌘Q fixes
-- `macos-build` green (K10): the run on `3d78c7b72` got no runner
-- The manual check (the developer), T5, the Fn keys and the points to judge in `trial.md` included
+- Next action: the manual check of the trial on `f6f59e458` (the developer), T5, the Fn keys and the points to judge in `trial.md` included
+- `macos-build` green (K10): the runs on `3d78c7b72`, `ff19ea236` and `f6f59e458` got no runner
 - /cw-review pr
 
 ## Out of scope
@@ -50,6 +49,7 @@ change is sent to the Siril project as a merge request.
   1. The quit dialog in full screen: `add_child_window` now also acts when the main window is in full screen, not only the parent. Checked: ⌘Q with Statistics active, ⌘Q with Preferences active, and the question about unsaved script changes with Statistics active all open on top. A switch to TextEdit and back with the quit dialog open keeps it there, and a dropdown in Preferences opens on top.
   2. Minimized windows: `siril_get_active_window` skips them on macOS, and the callers then use the main window. Checked: the script editor stays in the Dock through ⌘Q and Cancel, also with unsaved text. With every window minimized, ⌘Q brings back only the main window, with the question on top.
   Not run, for the trial: `nina_light_curve`, the other questions that use the active window as parent, ⌘Q in full screen with a dialog left open on the desktop, and ⌘Q after a dialog is closed. There is no automatic test, as decided for the macOS code.
+- 2026-12-22 — Trial on `f6f59e458`, with real clicks: both ⌘Q faults are fixed, also in the cases the bug slice left open, and no new faults in this branch were found. T10 28 of 28 OK, `ci` green, K11 OK, `macos-build` lost to a missing runner. T5 and the Fn keys were not run. See `trial.md`.
 
 ## Decided
 
