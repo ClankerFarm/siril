@@ -82,5 +82,6 @@ snapshot GtkGizmo without a current allocation" came once; the build of `1d10772
   divider could not be dragged out again (tried twice). Setting `pan_position` back in the configuration file
   fixed it at the next start. Probably the same cause as the point above, not traced.
 - The first click on a question that opens from a popup menu, such as the bit depth menu, does nothing: Siril
-  uses that click to close the menu (`siril_macos_fix_popover_autohide`, the same in `origin/master`).
+  uses that click to close the menu. The cause is not traced. `siril_macos_fix_popover_autohide`, named here
+  before, returns early with GTK 4.24.2, whose content view is `GtkMacosContentView`.
 - Esc does not close the quit dialog. `message_dialog.c` has no handling of it, and is unchanged on this branch.

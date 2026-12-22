@@ -36,6 +36,9 @@
 #include "gui-gtk4/curves.h"
 #include "gui-gtk4/dialogs.h"
 #include "gui-gtk4/histogram_utils.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/image_interactions.h"
 #include "gui-gtk4/progress_and_log.h"
 #include "gui-gtk4/siril_preview.h"
@@ -1793,6 +1796,13 @@ void setup_curve_dialog() {
 }
 
 void toggle_curves_window_visibility() {
+#ifdef OS_OSX
+	/* Choosing a minimized dialog again brings it back as it was. */
+	if (siril_macos_is_minimized(GTK_WINDOW(gtk_builder_get_object(gui.builder, "curves_dialog")))) {
+		siril_open_dialog("curves_dialog");
+		return;
+	}
+#endif
 	if (gtk_widget_get_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "histogram_dialog"))))
 	siril_close_dialog("histogram_dialog");
 

@@ -37,6 +37,9 @@
 #include "gui-gtk4/dialogs.h"
 #include "gui-gtk4/histogram.h"
 #include "gui-gtk4/histogram_utils.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/message_dialog.h"
 #include "gui-gtk4/progress_and_log.h"
 #include "gui-gtk4/siril_preview.h"
@@ -1720,6 +1723,13 @@ void updateGHTcontrols() {
 }
 
 void toggle_histogram_window_visibility(int _invocation) {
+#ifdef OS_OSX
+	/* Choosing a minimized dialog again brings it back as it was. */
+	if (invocation == _invocation && siril_macos_is_minimized(GTK_WINDOW(lookup_widget("histogram_dialog")))) {
+		siril_open_dialog("histogram_dialog");
+		return;
+	}
+#endif
 	siril_close_preview_dialogs();
 	init_toggles();
 	invocation = _invocation;

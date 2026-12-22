@@ -156,6 +156,11 @@ static gboolean present_toplevel_idle(gpointer data) {
 	 * never set, spewing "Broken accounting of active state" up the widget
 	 * tree.  We only need the present on the platforms that drop focus on
 	 * dismissal (notably macOS), where the parent is not active here. */
+#ifdef OS_OSX
+	/* Presenting a minimized window would bring it back from the Dock. */
+	if (siril_macos_is_minimized(win))
+		return G_SOURCE_REMOVE;
+#endif
 	if (gtk_widget_get_visible(GTK_WIDGET(win)) && !gtk_window_is_active(win))
 		gtk_window_present(win);
 	return G_SOURCE_REMOVE;
@@ -239,7 +244,13 @@ void siril_open_dialog(gchar *id) {
 		return;
 	}
 
+#ifdef OS_OSX
+	/* Opening a minimized dialog again brings it back as it was, so do not
+	 * cancel it first. */
+	if (entry.type != INFORMATION_DIALOG && !siril_macos_is_minimized(win)) {
+#else
 	if (entry.type != INFORMATION_DIALOG) {
+#endif
 		for (int i = 0; i < G_N_ELEMENTS(entries); i++) {
 			GtkWidget *w = get_widget_by_index(i);
 			if (gtk_widget_get_visible(w) && entries[i].type != INFORMATION_DIALOG) {

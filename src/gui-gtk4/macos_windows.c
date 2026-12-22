@@ -37,9 +37,9 @@
  *    Fn+F would otherwise blow a fixed-size dialog up to the screen size;
  *  - while the main window is in full screen, dialogs open on top of it,
  *    see use_main_full_screen_space();
- *  - a modal window cannot be minimized.  It is a child window of its parent,
- *    so Cmd+M would otherwise send it to the Dock while the parent keeps
- *    waiting for an answer;
+ *  - a modal window cannot be minimized, see miniaturize().  It is a child
+ *    window of its parent, so Cmd+M would otherwise send it to the Dock while
+ *    the parent keeps waiting for an answer;
  *  - a dialog stays in front of the main window while Siril is the active
  *    application, see update_window_level(). */
 
@@ -116,12 +116,32 @@ static void update_sheet_levels(NSWindow *parent, gboolean active) {
 	}
 }
 
+static char popup_key;
+
+/* Popup menus, completion lists and tooltips are child windows and not
+ * GtkWindows.  add_child_window() marks them.  GTK does not close them when the
+ * user goes to another application, so lower them like the dialogs. */
+static void update_popup_levels(NSWindow *parent, gboolean active) {
+	NSWindowLevel level = active ? NSPopUpMenuWindowLevel : NSNormalWindowLevel;
+	for (NSWindow *popup in [parent childWindows]) {
+		if (!objc_getAssociatedObject(popup, &popup_key))
+			continue;
+		if ([popup level] != level) {
+			[popup setLevel:level];
+			if (!active && [popup isVisible] && [parent isVisible])
+				[popup orderWindow:NSWindowAbove relativeTo:[parent windowNumber]];
+		}
+		update_popup_levels(popup, active);
+	}
+}
+
 static void refresh_window_levels(gboolean active) {
 	GListModel *toplevels = gtk_window_get_toplevels();
 	for (guint i = 0; i < g_list_model_get_n_items(toplevels); i++) {
 		GtkWindow *window = g_list_model_get_item(toplevels, i);
 		update_window_level(window, active);
 		update_sheet_levels(get_nswindow(window), active);
+		update_popup_levels(get_nswindow(window), active);
 		g_object_unref(window);
 	}
 }
@@ -161,7 +181,8 @@ static void update_all_window_levels(gboolean active) {
 			g_object_unref(window);
 		}
 	}
-	/* File panels, and windows that are not on screen, such as minimized ones. */
+	/* File panels, popups, and windows that are not on screen, such as minimized
+	 * ones. */
 	refresh_window_levels(active);
 }
 
@@ -213,17 +234,40 @@ static void add_child_window(id self, SEL cmd, NSWindow *child, NSWindowOrdering
 	/* GTK makes popup menus and tooltips at NSPopUpMenuWindowLevel and then
 	 * attaches them to their parent, and AppKit gives a child window the level
 	 * of its parent.  A popup of the main window would then open behind the
-	 * raised dialogs. */
-	if (level == NSPopUpMenuWindowLevel && [child level] != level)
+	 * raised dialogs.  GTK also attaches a dialog again when it is maximized, and
+	 * the file browser would then fall behind them.  Levels count across
+	 * applications, so leave the level of the parent when Siril is not active. */
+	if (level == NSPopUpMenuWindowLevel)
+		objc_setAssociatedObject(child, &popup_key, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+	if (objc_getAssociatedObject(child, &popup_key))
+		level = NSPopUpMenuWindowLevel;
+	if ([NSApp isActive] && [child level] < level)
 		[child setLevel:level];
 }
 
-static void override_add_child_window(void) {
-	SEL selector = @selector(addChildWindow:ordered:);
+static char modal_key;
+
+/* Keep a modal window out of the Dock.  Do not clear Miniaturizable in its style
+ * mask instead: GTK shows a window without it again when no window has the
+ * keyboard focus, and that brought a minimized parent back from the Dock. */
+static void miniaturize(id self, SEL cmd, id sender) {
+	if (objc_getAssociatedObject(self, &modal_key))
+		return;
+	struct objc_super super = { self, class_getSuperclass(NSClassFromString(@"GdkMacosWindow")) };
+	((void (*)(struct objc_super *, SEL, id)) objc_msgSendSuper)(&super, cmd, sender);
+}
+
+static gboolean override_method(SEL selector, IMP method) {
 	Class window_class = NSClassFromString(@"GdkMacosWindow");
-	if (!window_class || !class_addMethod(window_class, selector, (IMP) add_child_window,
-				method_getTypeEncoding(class_getInstanceMethod([NSWindow class], selector))))
+	return window_class && class_addMethod(window_class, selector, method,
+			method_getTypeEncoding(class_getInstanceMethod([NSWindow class], selector)));
+}
+
+static void override_window_methods(void) {
+	if (!override_method(@selector(addChildWindow:ordered:), (IMP) add_child_window))
 		g_warning("Dialogs may open as full-screen windows of their own");
+	if (!override_method(@selector(miniaturize:), (IMP) miniaturize))
+		g_warning("Modal dialogs can be minimized");
 }
 
 static void apply_full_screen_policy(GtkWindow *window) {
@@ -257,18 +301,13 @@ static void apply_window_policy(GtkWindow *window) {
 
 	apply_full_screen_policy(window);
 
-	/* GTK sets Miniaturizable only when it creates the NSWindow, so a
-	 * change made here stays. */
-	NSWindowStyleMask style = [nswindow styleMask];
-	if (gtk_window_get_modal(window)) {
-		if (style & NSWindowStyleMaskMiniaturizable)
-			g_object_set_data(G_OBJECT(window), "siril-macos-unminiaturizable", GINT_TO_POINTER(1));
-		style &= ~NSWindowStyleMaskMiniaturizable;
-	} else if (g_object_steal_data(G_OBJECT(window), "siril-macos-unminiaturizable")) {
-		style |= NSWindowStyleMaskMiniaturizable;
+	gboolean modal = gtk_window_get_modal(window);
+	/* GTK turns the button off for other windows with a parent, so change it only
+	 * together with modal. */
+	if (modal != (objc_getAssociatedObject(nswindow, &modal_key) != nil)) {
+		objc_setAssociatedObject(nswindow, &modal_key, modal ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+		[[nswindow standardWindowButton:NSWindowMiniaturizeButton] setEnabled:!modal];
 	}
-	if (style != [nswindow styleMask])
-		[nswindow setStyleMask:style];
 
 	update_window_level(window, [NSApp isActive]);
 }
@@ -343,12 +382,12 @@ void siril_macos_keep_in_front(GtkWindow *window) {
 }
 
 gboolean siril_macos_is_minimized(GtkWindow *window) {
-	return [get_nswindow(window) isMiniaturized];
+	return window && gtk_widget_get_visible(GTK_WIDGET(window)) && [get_nswindow(window) isMiniaturized];
 }
 
 void siril_macos_setup_all_windows(GtkWindow *control_window) {
 	main_window = control_window;
-	override_add_child_window();
+	override_window_methods();
 	NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 	[center addObserverForName:NSApplicationDidBecomeActiveNotification object:nil queue:nil
 	                usingBlock:^(NSNotification *note) { (void) note; update_all_window_levels(TRUE); }];

@@ -1390,6 +1390,8 @@ void siril_macos_fix_popover_autohide(void) {
  * windows, but not with Minimize, Zoom or Bring All to Front, so Cmd+M does
  * nothing.  Add those three items to the existing menu rather than setting a
  * menubar, which would replace AppKit's items or give a second Window menu.
+ * Bring All to Front goes above the list of windows, where the splash screen may
+ * already be, and shares the separator before that list.
  * The actions go to the key window through the responder chain, so this
  * covers every Siril window without a per-window hook. */
 void siril_macos_complete_window_menu(void) {
@@ -1402,9 +1404,14 @@ void siril_macos_complete_window_menu(void) {
 	                   action:@selector(performZoom:) keyEquivalent:@"" atIndex:0];
 	[menu insertItemWithTitle:[NSString stringWithUTF8String:_("Minimize")]
 	                   action:@selector(performMiniaturize:) keyEquivalent:@"m" atIndex:0];
-	[menu addItem:[NSMenuItem separatorItem]];
-	[menu addItemWithTitle:[NSString stringWithUTF8String:_("Bring All to Front")]
-	                action:@selector(arrangeInFront:) keyEquivalent:@""];
+	NSInteger end = [menu numberOfItems];
+	while (end > 0 && [[menu itemAtIndex:end - 1] action] == @selector(makeKeyAndOrderFront:))
+		end--;
+	if (end > 0 && [[menu itemAtIndex:end - 1] isSeparatorItem])
+		end--;
+	[menu insertItemWithTitle:[NSString stringWithUTF8String:_("Bring All to Front")]
+	                   action:@selector(arrangeInFront:) keyEquivalent:@"" atIndex:end];
+	[menu insertItem:[NSMenuItem separatorItem] atIndex:end];
 }
 #endif /* OS_OSX */
 

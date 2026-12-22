@@ -8,7 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-trial (T24, and the cases about window order), then /cw-review pr
+- Next action: /cw-trial (T7, T24 to T29, and the cases about window order), then /cw-review pr
 
 ## Out of scope
 
@@ -53,6 +53,15 @@ change is sent to the Siril project as a merge request.
 - 2026-12-22 — Bug slice from the whole-change review: the native file panel opened behind a raised dialog. Class: platform. `update_sheet_level` in `macos_windows.c` raises the panel while Siril is active and puts it back just above its parent when it is not. T10: 28 of 28 OK. Measured in a small AppKit test app, not yet in Siril: T23 goes to the trial.
 - 2026-12-22 — Trial on `37e450230` and `190b54b70`, with real clicks: on `1d107725c` Statistics covered the file panel, and now the panel is in front (T23). The first fix hid the question about replacing a file behind the panel; fixed in `190b54b70`, class platform (`update_sheet_levels`). T10: 28 of 28 OK. The cases the change cannot reach were not repeated. See `trial.md`.
 - 2026-12-22 — Bug slice from the second whole-change review: with the main window minimized, a dialog covered the application the user switched to. Class: platform. `update_all_window_levels` in `macos_windows.c` now puts such a dialog last. T10: 28 of 28 OK. Measured in a small AppKit test app, not yet in Siril: T24 goes to the trial.
+- 2026-12-22 — Bug slice from the bug hunt (see *Review*): seven faults, class platform for 2, 3, 5 and 7, logic for 1, 4 and 6. Each was seen in Siril on `b6d437af1` and was gone on the new code, with a test library loaded into Siril-dev that calls Siril's own actions and AppKit. No real clicks. T10: 28 of 28 OK, K11 OK.
+  1. A minimized dialog chosen again in the menu was closed or reset, and the work in it was lost. It now comes back as it was.
+  2. A popup without autohide, such as the command completion list, stayed in front of other applications (`update_popup_levels`).
+  3. A main window minimized while the quit dialog was open came straight back. GTK shows a window without Miniaturizable again when nothing has the focus, so `miniaturize:` is overridden for modal windows instead.
+  4. Closing a dialog brought a minimized main window back, when the dialog was active as the main window was minimized.
+  5. Maximize in the title bar menu of the file browser put it behind the raised dialogs.
+  6. A click on a star brought a minimized star list back.
+  7. The Window menu had two separators in a row.
+  Deviation: `curves.c`, `histogram.c`, `siril_actions.c` and `PSF_list.c` are four more changed upstream files, all behind `#ifdef OS_OSX`.
 
 ## Decided
 
@@ -149,6 +158,13 @@ Siril's own tests or an empty image made in Siril is used.
 **Added by the second whole-change review, 2026-12-22**
 - **T24:** With Statistics and Preferences open, minimize the main window, and switch to another app whose window overlaps them. Expected: the dialogs do not cover the other app. Switch back. Expected: they are in front again in the same order, and the main window stays in the Dock until the user brings it back.
 
+**Added by the bug hunt, 2026-12-22**
+- **T25:** Open Curves, draw a curve and press ⌘M. Choose Curves in the menu again. Expected: it comes back with the curve. The same for a histogram stretch, the frame list, the profile button, RGB composition and star recomposition, without a question about closing the image, and for the plate solver and the colour calibrations with changed fields.
+- **T26:** Type `lo` in the command line so that the list opens, and switch to another app that overlaps it. Expected: the list does not cover the other app. The same with a menu open and ⌘Tab.
+- **T27:** Press ⌘Q and minimize the main window with its yellow button. Expected: it stays in the Dock, and comes back with the question. The question itself cannot be minimized (T7).
+- **T28:** With Statistics active, minimize the main window with its yellow button and close Statistics. Expected: the main window stays in the Dock. Also: run Dynamic PSF, minimize the star list and click a star. Expected: the list stays in the Dock.
+- **T29:** With Statistics open, press ⌘O, right-click the title bar of the file window and choose Maximize, then Restore. Expected: it stays in front of Statistics.
+
 **Security:** not applicable. The change reads no input, uses no secrets, does not go on the network and asks for no new permissions.
 
 **The result read back**
@@ -206,7 +222,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **Test cases:** K1 and K2 in T1–T4, and T6. K4 in Statistics (T2).
 - **Diff:** about 30–60 lines, more if the child windows are freed.
 
-`/cw-trial` runs all T cases, T13 to T24 included.
+`/cw-trial` runs all T cases, T13 to T29 included.
 
 ## Run limits
 
@@ -221,7 +237,7 @@ Siril's own tests or an empty image made in Siril is used.
 - **What Claude can do with Siril in the background:** read and choose menu items (Window, Settings, About, Quit), list windows and take screenshots. Siril's own buttons, fields and keys do not react there, and Fill and Full Screen are grey on every window.
 - **Window order (T18, T20):** attach `lldb` to the process and read `[NSApp orderedWindows]` with `title` and `level`. Calling `update_all_window_levels(1)` and `(0)` stands in for switching to and from Siril. Dialogs have level 3 when Siril is active and 0 when it is not.
 - **Opening windows from `lldb`:** start Siril with a made-up FITS file as its argument, and stop it with a timed interrupt so it waits in the main loop. Open dialogs through Siril's own actions with `g_action_group_activate_action` on `control_window` (`statistics`, `curves-processing`, `ccd-inspector`, `script-pythonpad`). `nina_light_curve` is turned off without a plate-solved sequence, so open it with `siril_open_dialog`. Minimize with `performMiniaturize:`. After `update_all_window_levels(1)`, call `(0)` again before anything else: Siril is not really active, so the next refresh lowers the dialogs without placing them.
-- **Needs the developer with Siril in front:** real clicks, ⌘ and Fn keys, so T1–T9, T11, T12, T16–T20, T23 and T24. T16 and T17 worked on `2220db62e`, but the window levels changed afterwards, so they run again. T8 also covers popup menus opened from a raised dialog, and opening a file with a dialog open shows whether the file window is hidden behind it.
+- **Needs the developer with Siril in front:** real clicks, ⌘ and Fn keys, so T1–T9, T11, T12, T16–T20 and T23–T29. T16 and T17 worked on `2220db62e`, but the window levels changed afterwards, so they run again. T8 also covers popup menus opened from a raised dialog, and opening a file with a dialog open shows whether the file window is hidden behind it.
 - **K11:** for each changed upstream file in `src/` except the meson files, compare `unifdef -UOS_OSX` of `origin/master` and HEAD. They must be identical.
 - **K10:** `macos-build` was lost on `2220db62e` because GitHub had no macOS runner ("not acquired by Runner"). That is the platform, not the code. Run it again with `gh run rerun` if it happens on HEAD.
 - **Known warnings at startup:** `gtk-interface-color-scheme`, `gdk_frame_timings_presented()`, and the missing `pyproject.toml`, which comes from running Siril from the build folder.
@@ -229,7 +245,7 @@ Siril's own tests or an empty image made in Siril is used.
 ## Review and CI
 
 - No automated review runs on the pull request: `@claude review` got only a reaction, and the repository has no Claude workflow. Each review round is a new `cw-reviewer` on the whole diff.
-- `ci` (Linux without GUI) and `macos-build` (macOS with GUI) run on every push to the pull request. Neither opens a window, so T1–T9, T11, T12, T16–T20, T23 and T24 are checked by hand on a Mac.
+- `ci` (Linux without GUI) and `macos-build` (macOS with GUI) run on every push to the pull request. Neither opens a window, so T1–T9, T11, T12, T16–T20 and T23–T29 are checked by hand on a Mac.
 
 ## Open questions
 
@@ -335,3 +351,20 @@ Second review, 2026-12-22. No blockers. The fix below came after it, so `/cw-rev
 
 - **K10 and T14 are not shown for the final code.** Holds: `ci` and `macos-build` were still running on `a5943e9ba` when this was written. The fix below needs a new push anyway, so the result is read back for that commit before the merge.
 - **A dialog is not placed when the main window is minimized and Siril loses focus.** Confirmed as a fault. In a small AppKit test app two windows lowered from level 3 with `setLevel:` alone were first and second of the 8 windows on screen, in front of the other applications. With `orderBack:` they were the last two, in the same order. Fixed in `macos_windows.c`. New case T24.
+
+### Bug hunt, 2026-12-22, `origin/master...b6d437af1`
+
+Four agents, asked for by the developer: window levels, full screen and lifetime, the rest of Siril, and keyboard, menu and build. The seven faults that hold are in *Done*. The rest:
+
+- **A dialog may cover another application when the main window is on another Space.** Refuted by a run: with the main window in full screen and Statistics on the desktop, the other application was in front.
+- **A question from a script editor in full screen may open in its own Space.** Refuted by a run: it opened over the editor, in the same Space.
+- **A dialog hidden while minimized may keep the wrong size.** Refuted by a run: Curves came back with the same size, and GTK's minimized state was cleared.
+- **⌘H with the quit dialog open.** Run: Siril stays hidden.
+- **Older GTK has no Window menu.** GTK's `NEWS` lists it under 4.19.2, so with 4.12 to 4.18 the three items and ⌘M are missing, as in `origin/master`. Belongs in the pull request description.
+- **Statistics is behind the main window while a list is open and another application is active.** Not changed: the same as was accepted for the quit dialog on 2026-12-22.
+
+`cw-reviewer` on the uncommitted fixes: two majors and one minor.
+
+- **The fix turned on the minimize button of the file browser.** Fixed: the button is changed only together with modal. Run: it is off at the first and second opening, and ⌘M does nothing.
+- **RGB composition had no guard.** Fixed, and run: no question about closing the image.
+- **The plate solver and the colour calibrations fill in their fields before the dialog comes back.** Fixed. Run for all four: the dialog is restored without being hidden. That typed values are kept follows from the early return, and is checked in T25.
