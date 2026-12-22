@@ -100,17 +100,20 @@ static void update_window_level(GtkWindow *window, gboolean active) {
 
 /* The native file panel is a sheet on its parent, not a GtkWindow, and AppKit
  * gives it the level of the parent.  On the main window it would then open
- * behind the raised dialogs.  setLevel: puts it first in its level, so place it
- * just above its parent when Siril is no longer active, or it would cover the
+ * behind the raised dialogs.  A question from the panel, such as whether to
+ * replace a file, is a sheet on the panel and opens at the normal level, so
+ * raise it too.  setLevel: puts a sheet first in its level, so place it just
+ * above its parent when Siril is no longer active, or it would cover the
  * application the user went to. */
-static void update_sheet_level(NSWindow *parent, gboolean active) {
-	NSWindow *sheet = [parent attachedSheet];
+static void update_sheet_levels(NSWindow *parent, gboolean active) {
 	NSWindowLevel level = active ? NSModalPanelWindowLevel : NSNormalWindowLevel;
-	if (!sheet || [sheet level] == level)
-		return;
-	[sheet setLevel:level];
-	if (!active && [sheet isVisible] && [parent isVisible])
-		[sheet orderWindow:NSWindowAbove relativeTo:[parent windowNumber]];
+	for (NSWindow *sheet = [parent attachedSheet]; sheet; parent = sheet, sheet = [sheet attachedSheet]) {
+		if ([sheet level] == level)
+			continue;
+		[sheet setLevel:level];
+		if (!active && [sheet isVisible] && [parent isVisible])
+			[sheet orderWindow:NSWindowAbove relativeTo:[parent windowNumber]];
+	}
 }
 
 static void refresh_window_levels(gboolean active) {
@@ -118,7 +121,7 @@ static void refresh_window_levels(gboolean active) {
 	for (guint i = 0; i < g_list_model_get_n_items(toplevels); i++) {
 		GtkWindow *window = g_list_model_get_item(toplevels, i);
 		update_window_level(window, active);
-		update_sheet_level(get_nswindow(window), active);
+		update_sheet_levels(get_nswindow(window), active);
 		g_object_unref(window);
 	}
 }
