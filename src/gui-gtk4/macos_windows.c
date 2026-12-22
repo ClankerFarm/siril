@@ -176,9 +176,12 @@ static void on_shown(NSWindow *nswindow) {
 
 /* GTK attaches a child window to its parent, which shows it, before "realize"
  * reaches on_window_realize().  Override this method in GTK's window class to
- * change the child before AppKit shows it. */
+ * change the child before AppKit shows it.  The parent is the active window for
+ * many questions, so it can be a dialog on top of the full-screen main window. */
 static void add_child_window(id self, SEL cmd, NSWindow *child, NSWindowOrderingMode place) {
-	if (is_full_screen(self) && ([child collectionBehavior] & NSWindowCollectionBehaviorFullScreenPrimary))
+	gboolean full_screen = is_full_screen(self) ||
+			(main_window && is_full_screen(get_nswindow(main_window)));
+	if (full_screen && ([child collectionBehavior] & NSWindowCollectionBehaviorFullScreenPrimary))
 		use_main_full_screen_space(child);
 	NSWindowLevel level = [child level];
 	struct objc_super super = { self, class_getSuperclass(NSClassFromString(@"GdkMacosWindow")) };
@@ -314,6 +317,10 @@ static void on_toplevels_changed(GListModel *toplevels, guint position, guint re
 void siril_macos_keep_in_front(GtkWindow *window) {
 	g_object_set_data(G_OBJECT(window), "siril-macos-in-front", GINT_TO_POINTER(1));
 	update_window_level(window, [NSApp isActive]);
+}
+
+gboolean siril_macos_is_minimized(GtkWindow *window) {
+	return [get_nswindow(window) isMiniaturized];
 }
 
 void siril_macos_setup_all_windows(GtkWindow *control_window) {

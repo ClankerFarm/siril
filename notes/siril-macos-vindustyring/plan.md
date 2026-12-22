@@ -8,10 +8,9 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: the manual check of the trial on `3d78c7b72` (the developer), T5 and the Fn keys included
-- `/cw-slice bug:` for the two faults in `trial.md` (the quit dialog in full screen when a dialog is active, ⌘Q brings minimized windows back)
+- Next action: /cw-trial, on the commit with the two ⌘Q fixes
 - `macos-build` green (K10): the run on `3d78c7b72` got no runner
-- /cw-trial
+- The manual check (the developer), T5, the Fn keys and the points to judge in `trial.md` included
 - /cw-review pr
 
 ## Out of scope
@@ -47,6 +46,10 @@ change is sent to the Siril project as a merge request.
   3. T16: a dialog that is hidden when the main window is in full screen now moves to the active Space when it is shown, and only then. Checked on the final code with a script that calls Siril and AppKit: Statistics and Preferences shown on the desktop before, both opened again in full screen, one open on the desktop that stays there, one minimized that is restored, and a switch to TextEdit and back with Statistics and the quit dialog open. Real clicks were used on the version before the last fix (see *Review*): reused Statistics, and Preferences, ⌘O and the quit dialog opened for the first time. They run again in the trial.
   Deviation: `ccd-inspector.c` is one more changed upstream file, all behind `#ifdef OS_OSX`. There is no automatic test, as decided for the macOS code.
 - 2026-12-22 — Trial on `3d78c7b72`, with real clicks: the three faults from the last trial are fixed. T10 28 of 28 OK, `ci` green, K11 OK, `macos-build` lost to a missing runner. Two new faults: in full screen the quit dialog fills the screen when a dialog is active (T16), and ⌘Q brings some minimized windows back from the Dock. See `trial.md`.
+- 2026-12-22 — Bug slice for the two faults in `trial.md`. Class: platform for 1, logic for 2. Both were reproduced in the trial on `3d78c7b72` and run again with real clicks on the final code. T10: 28 of 28 OK. K11 OK for `callbacks.c`.
+  1. The quit dialog in full screen: `add_child_window` now also acts when the main window is in full screen, not only the parent. Checked: ⌘Q with Statistics active, ⌘Q with Preferences active, and the question about unsaved script changes with Statistics active all open on top. A switch to TextEdit and back with the quit dialog open keeps it there, and a dropdown in Preferences opens on top.
+  2. Minimized windows: `siril_get_active_window` skips them on macOS, and the callers then use the main window. Checked: the script editor stays in the Dock through ⌘Q and Cancel, also with unsaved text. With every window minimized, ⌘Q brings back only the main window, with the question on top.
+  Not run, for the trial: `nina_light_curve`, the other questions that use the active window as parent, ⌘Q in full screen with a dialog left open on the desktop, and ⌘Q after a dialog is closed. There is no automatic test, as decided for the macOS code.
 
 ## Decided
 
@@ -301,3 +304,11 @@ Second review, 2026-12-22. No blockers. The fix below came after it, so `/cw-rev
 - **Minimized dialogs count as hidden.** Intended, and run: a dialog minimized on the desktop is restored on top of the full-screen window.
 - **`dialog_is_opened`:** answered above.
 - **The note on fault 3 did not say which dialogs were reused.** Fixed.
+
+### Slice review of the two ⌘Q faults, 2026-12-22
+
+`cw-reviewer` on the uncommitted diff, twice. No blockers or majors, one minor each time.
+
+- **A minimized window was still used when no other window was active.** Fixed: `siril_get_active_window` skips minimized windows, and the callers use the main window. The real clicks were run again after this change.
+- **The new comment was not true for `save_dialog.c:275-277`,** which takes the main window first. Fixed: only the comment changed after the runs.
+- **A question opened from a dialog on the desktop while the main window is in full screen** takes a new path, and the code does not show which Space it opens in. Not run, goes to the trial.
