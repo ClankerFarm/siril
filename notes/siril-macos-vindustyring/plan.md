@@ -8,7 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-trial (T7, T24 to T29, and the cases about window order), then /cw-review pr
+- Next action: the developer's manual check of the trial on `fae5d59ae` (see `trial.md`), then /cw-review pr
 
 ## Out of scope
 
@@ -62,6 +62,7 @@ change is sent to the Siril project as a merge request.
   6. A click on a star brought a minimized star list back.
   7. The Window menu had two separators in a row.
   Deviation: `curves.c`, `histogram.c`, `siril_actions.c` and `PSF_list.c` are four more changed upstream files, all behind `#ifdef OS_OSX`.
+- 2026-12-23 — Trial on `fae5d59ae`, with real clicks: T7 and T24 to T29 pass, and so do the repeated cases about window order. T10: 28 of 28 OK, K11 OK, `ci` and `macos-build` green on `a5943e9ba`. One fault was found that `origin/master` has too: after ⌘Tab away and back with a menu open, the keyboard is dead until a click. Whether it is fixed here is for the developer. See `trial.md`.
 
 ## Decided
 
