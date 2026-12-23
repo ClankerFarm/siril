@@ -8,7 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: the developer's manual check of the trial on `fae5d59ae` (see `trial.md`), then /cw-review pr
+- Next action: /cw-review pr
 
 ## Out of scope
 
@@ -62,10 +62,12 @@ change is sent to the Siril project as a merge request.
   6. A click on a star brought a minimized star list back.
   7. The Window menu had two separators in a row.
   Deviation: `curves.c`, `histogram.c`, `siril_actions.c` and `PSF_list.c` are four more changed upstream files, all behind `#ifdef OS_OSX`.
-- 2026-12-23 — Trial on `fae5d59ae`, with real clicks: T7 and T24 to T29 pass, and so do the repeated cases about window order. T10: 28 of 28 OK, K11 OK, `ci` and `macos-build` green on `a5943e9ba`. One fault was found that `origin/master` has too: after ⌘Tab away and back with a menu open, the keyboard is dead until a click. Whether it is fixed here is for the developer. See `trial.md`.
+- 2026-12-23 — Trial on `fae5d59ae`, with real clicks: T7 and T24 to T29 pass, and so do the repeated cases about window order. T10: 28 of 28 OK, K11 OK, `ci` and `macos-build` green on `a5943e9ba`. One fault was found that `origin/master` has too: after ⌘Tab away and back with a menu open, the keyboard is dead until a click. See `trial.md`.
+- 2026-12-23 — The developer approved the trial on `fae5d59ae` as it is, after the list for the manual check. Results for the single points on that list were not reported.
 
 ## Decided
 
+- 2026-12-23 — The points to judge in `trial.md` are accepted as they are, and nothing more is fixed on this branch for them: the keyboard that is dead after a switch of application with a menu open (`origin/master` has it too), the second click on a button in a window that is not active, Statistics in front of an open file panel while another application is active, and the unsettled `gdk_macos_monitor_get_workarea` warning (the developer).
 - 2026-12-22 — The three points to judge in `trial.md` are accepted as they are: ⌥S in full screen switches to the desktop when Statistics is open there, Statistics and Curves are behind the main window while the quit dialog is open and another app is active, and Cancel on ⌘Q in full screen shows an editor with unsaved text in its own full-screen window (the developer, after the manual check).
 - 2026-12-20 — T9 is dropped from this branch. ⌘F and macOS full screen not knowing of each other is Siril's own code (`siril_actions.c:186-211`) (the developer, after the manual check).
 - 2026-12-20 — The Python editor may be the active window with a raised dialog in front of it, and dialogs that are open on the desktop may stay there when the main window goes to full screen (the developer, after the manual check).
