@@ -33,6 +33,9 @@
 #include "gui-gtk4/callbacks.h"
 #include "gui-gtk4/dialogs.h"
 #include "gui-gtk4/image_display.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/message_dialog.h"
 #include "gui-gtk4/PSF_list.h"
 #include "gui-gtk4/utils.h"
@@ -410,6 +413,10 @@ void set_iter_of_clicked_psf(double x, double y) {
 			if (psf_columnview)
 				gtk_column_view_scroll_to(psf_columnview, i, NULL, GTK_LIST_SCROLL_NONE, NULL);
 			gui.selected_star = get_index_of_selected_star(xpos, ypos);
+#ifdef OS_OSX
+			/* A click on a star selects it, but leaves a minimized list in the Dock. */
+			if (!siril_macos_is_minimized(psf_stars_list_window))
+#endif
 			gtk_window_present(psf_stars_list_window);
 			display_status();
 			redraw(REDRAW_OVERLAY);

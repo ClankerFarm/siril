@@ -47,6 +47,9 @@
 #include "gui-gtk4/icc_profile.h"
 #include "gui-gtk4/image_display.h"
 #include "gui-gtk4/image_interactions.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/menu_gray_geometry.h"
 #include "gui-gtk4/mpp_ap_editor.h"
 #include "gui-gtk4/open_dialog.h"
@@ -76,6 +79,17 @@
             return; \
         } \
     } while (0)
+#ifdef OS_OSX
+
+/* Choosing a minimized dialog again brings it back as it was.  Returns FALSE if
+ * the dialog is not minimized. */
+static gboolean restore_minimized_dialog(gchar *id) {
+	if (!siril_macos_is_minimized(GTK_WINDOW(gtk_builder_get_object(gui.builder, id))))
+		return FALSE;
+	siril_open_dialog(id);
+	return TRUE;
+}
+#endif
 
 void open_action_activate(GSimpleAction *action, GVariant *parameter, gpointer user_data) {
 	header_open_button_clicked();
@@ -525,6 +539,10 @@ void chain_channels_activate(GSimpleAction *action, GVariant *parameter, gpointe
 }
 
 void astrometry_activate(GSimpleAction *action, GVariant *parameter,gpointer user_data) {
+#ifdef OS_OSX
+	if (restore_minimized_dialog("astrometry_dialog"))
+		return;
+#endif
 	open_astrometry_dialog();
 }
 
@@ -671,6 +689,10 @@ void regframe_activate(GSimpleAction *action, GVariant *parameter, gpointer user
 }
 
 void seq_list_activate(GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+#ifdef OS_OSX
+	if (restore_minimized_dialog("seqlist_dialog"))
+		return;
+#endif
 	if (gtk_widget_get_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "seqlist_dialog")))) {
 		siril_close_dialog("seqlist_dialog");
 	} else {
@@ -770,16 +792,31 @@ void saturation_activate(GSimpleAction *action, GVariant *parameter, gpointer us
 }
 
 void color_calib_activate(GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+#ifdef OS_OSX
+	if (restore_minimized_dialog("color_calibration"))
+		return;
+#endif
 	initialize_calibration_interface();
 	siril_open_dialog("color_calibration");
 }
 
 void pcc_activate(GSimpleAction *action, GVariant *parameter,gpointer user_data) {
+#ifdef OS_OSX
+	/* The two calibrations share this dialog. */
+	if (!gtk_widget_get_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "button_spcc_ok"))) &&
+			restore_minimized_dialog("s_pcc_dialog"))
+		return;
+#endif
 	initialize_photometric_cc_dialog();
 	siril_open_dialog("s_pcc_dialog");
 }
 
 void spcc_activate(GSimpleAction *action, GVariant *parameter,gpointer user_data) {
+#ifdef OS_OSX
+	if (gtk_widget_get_visible(GTK_WIDGET(gtk_builder_get_object(gui.builder, "button_spcc_ok"))) &&
+			restore_minimized_dialog("s_pcc_dialog"))
+		return;
+#endif
 	initialize_spectrophotometric_cc_dialog();
 	siril_open_dialog("s_pcc_dialog");
 }
@@ -930,6 +967,10 @@ void fft_activate(GSimpleAction *action, GVariant *parameter, gpointer user_data
 }
 
 void rgb_compositing_activate(GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+#ifdef OS_OSX
+	if (restore_minimized_dialog("composition_dialog"))
+		return;
+#endif
 	if (single_image_is_loaded() && gui_iface.confirm_dialog(_("Close current image?"), _("Opening the RGB Composition dialog will close the current image without saving. Are you sure?"), _("Yes"))) {
 		close_single_image();
 	}
@@ -938,6 +979,10 @@ void rgb_compositing_activate(GSimpleAction *action, GVariant *parameter, gpoint
 }
 
 void star_remix_activate(GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+#ifdef OS_OSX
+	if (restore_minimized_dialog("dialog_star_remix"))
+		return;
+#endif
 	if (single_image_is_loaded() && gui_iface.confirm_dialog(_("Close current image?"), _("Opening the Star Recomposition dialog will close the current image without saving. Are you sure?"), _("Yes"))) {
 		close_single_image();
 	}
@@ -1054,6 +1099,10 @@ void cut_state(GSimpleAction *action, GVariant *state, gpointer user_data) {
 }
 
 void cut_activate(GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+#ifdef OS_OSX
+	if (restore_minimized_dialog("cut_dialog"))
+		return;
+#endif
 	GVariant *state = g_action_get_state(G_ACTION(action));
 	g_action_change_state(G_ACTION(action),
 		g_variant_new_boolean(!g_variant_get_boolean(state)));

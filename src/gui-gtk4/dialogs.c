@@ -31,6 +31,9 @@
 #include "gui-gtk4/curves.h"
 #include "gui-gtk4/dialogs.h"
 #include "gui-gtk4/histogram.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/median.h"
 #include "gui-gtk4/message_dialog.h"
 #include "gui-gtk4/newdeconv.h"
@@ -153,6 +156,11 @@ static gboolean present_toplevel_idle(gpointer data) {
 	 * never set, spewing "Broken accounting of active state" up the widget
 	 * tree.  We only need the present on the platforms that drop focus on
 	 * dismissal (notably macOS), where the parent is not active here. */
+#ifdef OS_OSX
+	/* Presenting a minimized window would bring it back from the Dock. */
+	if (siril_macos_is_minimized(win))
+		return G_SOURCE_REMOVE;
+#endif
 	if (gtk_widget_get_visible(GTK_WIDGET(win)) && !gtk_window_is_active(win))
 		gtk_window_present(win);
 	return G_SOURCE_REMOVE;
@@ -236,7 +244,13 @@ void siril_open_dialog(gchar *id) {
 		return;
 	}
 
+#ifdef OS_OSX
+	/* Opening a minimized dialog again brings it back as it was, so do not
+	 * cancel it first. */
+	if (entry.type != INFORMATION_DIALOG && !siril_macos_is_minimized(win)) {
+#else
 	if (entry.type != INFORMATION_DIALOG) {
+#endif
 		for (int i = 0; i < G_N_ELEMENTS(entries); i++) {
 			GtkWidget *w = get_widget_by_index(i);
 			if (gtk_widget_get_visible(w) && entries[i].type != INFORMATION_DIALOG) {
@@ -254,7 +268,18 @@ void siril_open_dialog(gchar *id) {
 	/* GTK4: GTK_WIN_POS_CENTER and GDK_WINDOW_TYPE_HINT_DIALOG are gone.
 	 * The window manager centres modal/transient windows automatically
 	 * when set_transient_for is set. */
+#ifdef OS_OSX
+	/* On macOS GTK makes a transient window an AppKit child window: it moves
+	 * and minimizes with the main window, and Fill and the Fn+Ctrl shortcuts
+	 * act on the main window.  Keep that for modal dialogs only, and clear a
+	 * parent that was set when the dialog was built.  The others are kept in
+	 * front of the main window by their window level. */
+	gtk_window_set_transient_for(win, gtk_window_get_modal(win) ?
+			GTK_WINDOW(gtk_builder_get_object(gui.builder, "control_window")) : NULL);
+	siril_macos_keep_in_front(win);
+#else
 	gtk_window_set_transient_for(win, GTK_WINDOW(gtk_builder_get_object(gui.builder, "control_window")));
+#endif
 	gtk_window_present(win);
 	dialog_is_opened = TRUE;
 	if (entry.type == IMAGE_PROCESSING_DIALOG) {

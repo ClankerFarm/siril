@@ -307,6 +307,7 @@ gui_filenames = [
   'image_display.c',
   'image_interactions.c',
   'linear_match.c',
+  'macos_windows.c',
   'masks_gui.c',
   'median.c',
   'menu_gray_geometry.c',

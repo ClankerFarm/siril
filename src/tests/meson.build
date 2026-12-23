@@ -2,6 +2,14 @@
 # Siril Tests
 #
 
+# Some tests link only part of libsiril and leave GUI symbols unresolved.
+# ld64 on macOS has no --unresolved-symbols, so use its counterpart there.
+if platform_osx
+     test_ignore_unresolved_arg = '-Wl,-undefined,dynamic_lookup'
+else
+     test_ignore_unresolved_arg = '-Wl,--unresolved-symbols=ignore-all'
+endif
+
 # Criterion based unit-tests
 if criterion_dep.found()
      sorting_exec = executable('sorting',
@@ -71,7 +79,7 @@ if criterion_dep.found()
      wavelet_denoise_exec = executable('wavelet_denoise_test',
                                        'wavelet_denoise_test.c',
                                        dependencies : [siril_dep, criterion_dep],
-                                       link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                                       link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                        c_args : siril_c_flag,
                                        cpp_args : siril_cpp_flag)
 
@@ -107,7 +115,7 @@ if criterion_dep.found()
      healpix_cat_exec = executable('healpix_cat_test',
                                    'healpix_cat_test.c',
                                    dependencies : [siril_dep, criterion_dep],
-                                   link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                                   link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                    c_args : siril_c_flag,
                                    cpp_args : siril_cpp_flag)
 
@@ -133,7 +141,7 @@ if criterion_dep.found()
          mpp_exec = executable(t,
                                t + '.cpp',
                                dependencies : [siril_dep, criterion_dep],
-                               link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                               link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                c_args : siril_c_flag,
                                cpp_args : siril_cpp_flag)
          test(t, mpp_exec, suite: 'mpp')
@@ -142,7 +150,7 @@ if criterion_dep.found()
      mpp_sidecar_exec = executable('mpp_sidecar_test',
                                    'mpp_sidecar_test.c',
                                    dependencies : [siril_dep, criterion_dep],
-                                   link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                                   link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                    c_args : siril_c_flag,
                                    cpp_args : siril_cpp_flag)
 
@@ -151,7 +159,7 @@ if criterion_dep.found()
      homography_exec = executable('homography_test',
                                   'homography_test.c',
                                   dependencies : [siril_dep, criterion_dep],
-                                  link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                                  link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                   c_args : siril_c_flag,
                                   cpp_args : siril_cpp_flag)
 
@@ -188,7 +196,7 @@ if criterion_dep.found()
      harmonize_img_t_exec = executable('harmonize_img_t_test',
                                        'harmonize_img_t_test.cpp',
                                        dependencies : [siril_dep, criterion_dep],
-                                       link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                                       link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                        c_args : siril_c_flag,
                                        cpp_args : siril_cpp_flag)
 
@@ -197,7 +205,7 @@ if criterion_dep.found()
      da3d_dft_perf_exec = executable('da3d_dft_perf',
                                      'da3d_dft_perf.cpp',
                                      dependencies : [siril_dep, criterion_dep],
-                                     link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                                     link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                      c_args : siril_c_flag,
                                      cpp_args : siril_cpp_flag)
 
@@ -224,7 +232,7 @@ if criterion_dep.found()
      test_icc_state_exec = executable('test_icc_state',
                                 'test_icc_state.c',
                                 dependencies : [siril_dep, criterion_dep],
-                                link_args : [siril_link_arg, '-Wl,--unresolved-symbols=ignore-all'],
+                                link_args : [siril_link_arg, test_ignore_unresolved_arg],
                                 c_args : siril_c_flag,
                                 cpp_args : siril_cpp_flag)
      test('test_icc_state', test_icc_state_exec)

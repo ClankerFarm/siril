@@ -62,6 +62,9 @@ void update_export_crop_label();
 #include "gui-gtk4/histogram.h"
 #include "gui-gtk4/image_display.h"
 #include "gui-gtk4/image_interactions.h"
+#ifdef OS_OSX
+#include "gui-gtk4/macos_windows.h"
+#endif
 #include "gui-gtk4/menu_search.h"
 #include "gui-gtk4/message_dialog.h"
 #include "gui-gtk4/plot.h"
@@ -1696,6 +1699,13 @@ GtkWindow *siril_get_active_window() {
 		 * a modal nested-loop dialog to it can wedge the session. */
 		if (gtk_widget_has_css_class(GTK_WIDGET(cand), "splash-screen"))
 			continue;
+#ifdef OS_OSX
+		/* GTK can still count a minimized window as active.  As a parent it
+		 * would come back from the Dock.  Without an active window, message
+		 * dialogs open on the main window. */
+		if (siril_macos_is_minimized(cand))
+			continue;
+#endif
 		if (gtk_window_is_active(cand)) {
 			win = cand;
 			break;
