@@ -8,7 +8,7 @@ change is sent to the Siril project as a merge request.
 
 ## What remains, in order
 
-- Next action: /cw-review pr
+- Next action: merge PR #3, when the developer asks and `macos-build` is green on the last commit
 
 ## Out of scope
 
@@ -371,3 +371,9 @@ Four agents, asked for by the developer: window levels, full screen and lifetime
 - **The fix turned on the minimize button of the file browser.** Fixed: the button is changed only together with modal. Run: it is off at the first and second opening, and ⌘M does nothing.
 - **RGB composition had no guard.** Fixed, and run: no question about closing the image.
 - **The plate solver and the colour calibrations fill in their fields before the dialog comes back.** Fixed. Run for all four: the dialog is restored without being hidden. That typed values are kept follows from the early return, and is checked in T25.
+
+### Third whole-change review, 2026-12-23, `origin/master...3a986b27a`
+
+`cw-reviewer` on the whole diff. No blockers, one major. The bug review was not run again: no numbered slice came after it.
+
+- **K10 and T14 are not shown for the final code.** The notes were out of date, not the code. Read back from GitHub: `ci` and `macos-build` are green on `f01255778` (28 OK, 0 failed), which has the same code as `fae5d59ae` and `3a986b27a`; only notes differ. `trial.md` is corrected. K10 asks for the last commit, so the result is read back again before the merge.

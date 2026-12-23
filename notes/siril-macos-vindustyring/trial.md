@@ -42,7 +42,7 @@ real ⌘ keys and the Window menu. TextEdit was the other app. The window order 
 | Case | Now (`fae5d59ae`) | How |
 |---|---|---|
 | T10/T13 test run | **28 OK, 0 failed** | local build, outside the sandbox |
-| T14/K10 `macos-build`, and `ci` | **green on `a5943e9ba`**. Not yet run on `fae5d59ae` | GitHub Actions |
+| T14/K10 `macos-build`, and `ci` | **green on `f01255778`** (28 OK, 0 failed), which has the same code as `fae5d59ae`; only notes differ | GitHub Actions |
 | T15/K11 `#ifdef OS_OSX` | **OK** for all ten changed upstream files, same exceptions | `unifdef` |
 | T1 main window: full screen on and off, K3 | **yes** | Window menu |
 | T2 Statistics: Fill, ⌘M | **yes** | Window menu, real keys |
